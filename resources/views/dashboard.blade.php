@@ -12,7 +12,7 @@
     $peak = max(1, (float) $months->max('total'));
     $topAmount = max(1, (float) ($topProjects->first()->transactions_sum_amount ?? 1));
     $user = auth()->user();
-@endphp
+@endphp 
  
 <div class="dash">
     {{-- الموقف المالي في نظرة واحدة --}}
