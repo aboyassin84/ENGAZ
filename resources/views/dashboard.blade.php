@@ -13,7 +13,7 @@
     $topAmount = max(1, (float) ($topProjects->first()->transactions_sum_amount ?? 1));
     $user = auth()->user();
 @endphp
-
+ 
 <div class="dash">
     {{-- الموقف المالي في نظرة واحدة --}}
     <section class="ledger-hero dash-hero">
