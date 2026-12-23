@@ -3,17 +3,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script>
-    (function () {
-        if (!window.tailwind) return;
-        var navy = { 50: '#f1f6fa', 100: '#e0eaf3', 200: '#c3d5e6', 300: '#97b4d0', 400: '#6189b0', 500: '#2f6093', 600: '#1d4a78', 700: '#163b61', 800: '#112d4b', 900: '#0a1c33' };
-        var teal = { 50: '#effaf6', 100: '#d8f2e9', 200: '#b2e4d5', 300: '#7fcfb9', 400: '#46b397', 500: '#23967b', 600: '#177864', 700: '#146052', 800: '#134d43', 900: '#0f3f38' };
-        tailwind.config = { theme: { extend: {
-            fontFamily: { sans: ['Cairo', 'system-ui', 'sans-serif'] },
-            colors: { blue: navy, indigo: navy, purple: teal }
-        } } };
-    })();
-</script>
 <style>
     :root {
         --navy: #0a1c33; --navy-2: #14365c; --gold: #d9b768; --gold-ink: #8a6a1f; --green: #1d9a68;

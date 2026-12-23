@@ -10,7 +10,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>@hasSection('title')@yield('title') — @endif منظومة إنجاز المالية</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ asset('css/tailwind.css') }}">
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css">
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -196,11 +196,7 @@ document.getElementById('installPWAButton')?.addEventListener('click', async () 
 // تسجيل Service Worker يدويًا
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register("{{ asset('sw.js') }}").then(reg => {
-            console.log('Service Worker registered:', reg);
-        }).catch(err => {
-            console.log('Service Worker registration failed:', err);
-        });
+        navigator.serviceWorker.register("{{ asset('sw.js') }}").catch(() => {});
     });
 }
 
