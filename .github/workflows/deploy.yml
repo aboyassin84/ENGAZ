@@ -1,0 +1,59 @@
+name: Deploy ENGAZ
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # 1. إعداد المفتاح باستخدام إجراء جاهز (أكثر أماناً)
+      - name: Setup SSH Agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Add server to known_hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Show remote home
+        run: |
+          ssh -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" \
+            'echo USER=$(whoami); echo PWD=$(pwd); echo HOME=$HOME; ls -la'
+
+      - name: Mark this release
+        run: |
+          mkdir -p public
+          echo "${GITHUB_SHA} ${GITHUB_RUN_ID} $(date -u +%Y-%m-%dT%H:%M:%SZ)" > public/deploy-stamp.txt
+
+      - name: Upload files
+        run: |
+          set -e
+          HOST="${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}"
+          SSH_CMD="ssh -p ${{ secrets.SSH_PORT }}"
+          DIR="alingaz/ENGAZ"
+          echo "Uploading to ~/$DIR"
+
+          # تأكد من إنشاء المجلد على الخادم قبل الرفع (لتجنب فشل rsync)
+          $SSH_CMD $HOST "mkdir -p ~/$DIR"
+
+          # استخدام rsync (الوكيل سيقوم بتمرير المفتاح تلقائياً)
+          rsync -rlzct --no-perms -e "$SSH_CMD" \
+            --exclude='/.git/' --exclude='/.github/' --exclude='/.env' \
+            --exclude='/node_modules/' --exclude='/vendor/' \
+            --exclude='/storage/' --exclude='/bootstrap/cache/' \
+            ./ "$HOST:$DIR/"
+
+      - name: Clear Laravel views
+        run: |
+          set +e
+          DIR="alingaz/ENGAZ"
+          ssh -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" \
+            "if [ -f ~/$DIR/artisan ]; then cd ~/$DIR && php artisan view:clear && php artisan cache:clear && php artisan config:clear; fi"
+          true

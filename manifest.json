@@ -1,0 +1,56 @@
+{
+    "name": "منظومة إنجاز الماليـة",
+    "short_name": "إنجاز",
+    "description": "نظام إدارة الحسابات و العُهد",
+    "id": "/login",
+    "start_url": "/login",
+    "scope": "/",
+    "display": "standalone",
+    "theme_color": "#6366f1",
+    "background_color": "#ffffff",
+    "orientation": "portrait",
+    "dir": "rtl",
+    "lang": "ar",
+    "icons": [
+        {
+            "src": "/Enjaz-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/Enjaz-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/Enjaz-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "/Enjaz-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ],
+    "screenshots": [
+        {
+            "src": "/screenshot-mobile.png",
+            "sizes": "1080x1920",
+            "type": "image/png",
+            "form_factor": "narrow",
+            "label": "الشاشة الرئيسية للهاتف"
+        },
+        {
+            "src": "/screenshot-wide.png",
+            "sizes": "1920x1080",
+            "type": "image/png",
+            "form_factor": "wide",
+            "label": "الشاشة الرئيسية للحاسوب"
+        }
+    ]
+}
