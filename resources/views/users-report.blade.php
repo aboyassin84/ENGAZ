@@ -863,7 +863,7 @@
                     <div class="flex items-center gap-2.5">
                         <div class="icon icon-emerald">💸</div>
                         <div class="min-w-0 flex-1">
-                            <div class="label">إجمالي المصروفات</div>
+                            <div class="label">إجمالي المصروفات (دينار)</div>
                             <div class="value text-emerald" id="userTotalExpenses">0</div>
                         </div>
                     </div>
@@ -874,29 +874,6 @@
                         <div class="min-w-0 flex-1">
                             <div class="label">المتبقي</div>
                             <div class="value text-purple" id="userTotalRemaining">0</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <div id="currencyStatsSection" class="hidden mt-3">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div id="euroStatCard" class="stat-card border-amber" style="display:none;">
-                        <div class="flex items-center gap-2.5">
-                            <div class="icon" style="background:#fef3c7;color:#d97706;">💶</div>
-                            <div class="min-w-0 flex-1">
-                                <div class="label">إجمالي اليورو (من الملاحظات)</div>
-                                <div class="value" style="color:#d97706;" id="userTotalEuro">0</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div id="dollarStatCard" class="stat-card border-green" style="display:none;">
-                        <div class="flex items-center gap-2.5">
-                            <div class="icon" style="background:#d1fae5;color:#059669;">💵</div>
-                            <div class="min-w-0 flex-1">
-                                <div class="label">إجمالي الدولار (من الملاحظات)</div>
-                                <div class="value" style="color:#059669;" id="userTotalDollar">0</div>
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -1238,54 +1215,6 @@ function analyzeFilteredColumns(transactions) {
         singleExpenseName: singleExpenseName,
         singleUserName: singleUserName
     };
-}
-
-// ============================================
-// استخراج العملات من الملاحظات
-// ============================================
-function extractCurrenciesFromNotes(notes) {
-    if (!notes) return { euro: 0, dollar: 0, hasEuro: false, hasDollar: false };
-    
-    var euro = 0;
-    var dollar = 0;
-    var hasEuro = false;
-    var hasDollar = false;
-    
-    var euroPatterns = [
-        /(?:مبلغ|المبلغ)\s*[\(\（]?\s*([\d,]+(?:\.\d+)?)\s*[\)\）]?\s*(?:يورو|يورو|EURO|Euro|eur)/gi,
-        /(?:بال?يورو|يورو)\s*[\(\（]?\s*([\d,]+(?:\.\d+)?)\s*[\)\）]?/gi,
-        /([\d,]+(?:\.\d+)?)\s*(?:يورو|EURO|Euro|eur)/gi
-    ];
-    
-    var dollarPatterns = [
-        /(?:مبلغ|المبلغ)\s*[\(\（]?\s*([\d,]+(?:\.\d+)?)\s*[\)\）]?\s*(?:دولار|DOLLAR|Dollar|usd)/gi,
-        /(?:بال?دولار|دولار)\s*[\(\（]?\s*([\d,]+(?:\.\d+)?)\s*[\)\）]?/gi,
-        /([\d,]+(?:\.\d+)?)\s*(?:دولار|DOLLAR|Dollar|usd)/gi
-    ];
-    
-    euroPatterns.forEach(function(pattern) {
-        var match;
-        while ((match = pattern.exec(notes)) !== null) {
-            var amount = parseFloat(match[1].replace(/,/g, ''));
-            if (!isNaN(amount) && amount > 0) {
-                euro += amount;
-                hasEuro = true;
-            }
-        }
-    });
-    
-    dollarPatterns.forEach(function(pattern) {
-        var match;
-        while ((match = pattern.exec(notes)) !== null) {
-            var amount = parseFloat(match[1].replace(/,/g, ''));
-            if (!isNaN(amount) && amount > 0) {
-                dollar += amount;
-                hasDollar = true;
-            }
-        }
-    });
-    
-    return { euro: euro, dollar: dollar, hasEuro: hasEuro, hasDollar: hasDollar };
 }
 
 // ============================================
@@ -1739,53 +1668,6 @@ function applyFilters() {
     }
     updateSearchTermsIndicator(searchTerms);
     
-    var totalEuro = 0;
-    var totalDollar = 0;
-    var hasAnyEuro = false;
-    var hasAnyDollar = false;
-    
-    filtered.forEach(function(t) {
-        var currencies = extractCurrenciesFromNotes(t.notes);
-        if (currencies.hasEuro) {
-            totalEuro += currencies.euro;
-            hasAnyEuro = true;
-        }
-        if (currencies.hasDollar) {
-            totalDollar += currencies.dollar;
-            hasAnyDollar = true;
-        }
-    });
-    
-    var currencySection = document.getElementById('currencyStatsSection');
-    var euroCard = document.getElementById('euroStatCard');
-    var dollarCard = document.getElementById('dollarStatCard');
-    
-    if (currencySection) {
-        if (hasAnyEuro || hasAnyDollar) {
-            currencySection.classList.remove('hidden');
-        } else {
-            currencySection.classList.add('hidden');
-        }
-    }
-    
-    if (euroCard) {
-        if (hasAnyEuro) {
-            euroCard.style.display = 'block';
-            document.getElementById('userTotalEuro').textContent = totalEuro.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        } else {
-            euroCard.style.display = 'none';
-        }
-    }
-    
-    if (dollarCard) {
-        if (hasAnyDollar) {
-            dollarCard.style.display = 'block';
-            document.getElementById('userTotalDollar').textContent = totalDollar.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        } else {
-            dollarCard.style.display = 'none';
-        }
-    }
-    
     currentTransactions = filtered;
     
     var total = filtered.reduce(function(sum, t) { 
@@ -1894,8 +1776,6 @@ function renderTransactions(tab) {
         var hasExpense = t.expense_type_id && t.expense_type;
         var isUncategorized = !hasProject && !hasExpense;
         
-        var currencies = extractCurrenciesFromNotes(t.notes);
-        
         var bgClass = '';
         var borderClass = '';
         var badgeHtml = '';
@@ -1911,13 +1791,6 @@ function renderTransactions(tab) {
         html += '<div class="flex flex-wrap items-start justify-between gap-2">';
         html += '<div class="flex flex-wrap items-center gap-1.5">';
         html += '<span class="font-bold text-base md:text-lg ' + amountColor + '">' + t.amount + '</span>';
-        
-        if (currencies.hasEuro) {
-            html += '<span class="text-xs font-bold px-2 py-0.5 rounded-full" style="background:#fef3c7;color:#d97706;border:1px solid #fcd34d;">💶 ' + currencies.euro.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' يورو</span>';
-        }
-        if (currencies.hasDollar) {
-            html += '<span class="text-xs font-bold px-2 py-0.5 rounded-full" style="background:#d1fae5;color:#059669;border:1px solid #6ee7b7;">💵 ' + currencies.dollar.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' دولار</span>';
-        }
         
         html += '<span class="text-xs bg-' + userColor + '-100 text-' + userColor + '-700 px-2 py-0.5 rounded-full flex items-center gap-1">👤 ' + escapeHtml(t.user_name) + '</span>';
         if (t.project_name) html += '<span class="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full">📁 ' + escapeHtml(t.project_name) + '</span>';
@@ -2057,17 +1930,8 @@ function exportExcel() {
         return;
     }
     
-    var hasAnyEuro = false;
-    var hasAnyDollar = false;
-    currentTransactions.forEach(function(t) {
-        var c = extractCurrenciesFromNotes(t.notes);
-        if (c.hasEuro) hasAnyEuro = true;
-        if (c.hasDollar) hasAnyDollar = true;
-    });
-    
     var data = currentTransactions.map(function(t, index) {
-        var currencies = extractCurrenciesFromNotes(t.notes);
-        var row = {
+        return {
             '#': index + 1,
             'المبلغ (دينار)': t.amount,
             'المستخدم': t.user_name || '',
@@ -2079,22 +1943,11 @@ function exportExcel() {
             'ملاحظات': t.notes || '',
             'حالة التصنيف': (t.project_name ? 'مشروع' : '') + (t.expense_type ? (t.project_name ? ' + مصروف' : 'مصروف') : '') || 'غير مصنف ⚠️'
         };
-        if (hasAnyEuro) row['يورو'] = currencies.hasEuro ? currencies.euro.toFixed(2) : '';
-        if (hasAnyDollar) row['دولار'] = currencies.hasDollar ? currencies.dollar.toFixed(2) : '';
-        return row;
     });
     
     var total = currentTransactions.reduce(function(sum, t) {
         return sum + parseFloat(t.amount.replace(/,/g, ''));
     }, 0);
-    
-    var totalEuro = 0;
-    var totalDollar = 0;
-    currentTransactions.forEach(function(t) {
-        var c = extractCurrenciesFromNotes(t.notes);
-        totalEuro += c.euro;
-        totalDollar += c.dollar;
-    });
     
     var totalRow = {
         '#': '',
@@ -2108,8 +1961,6 @@ function exportExcel() {
         'ملاحظات': '',
         'حالة التصنيف': ''
     };
-    if (hasAnyEuro) totalRow['يورو'] = totalEuro > 0 ? totalEuro.toFixed(2) : '';
-    if (hasAnyDollar) totalRow['دولار'] = totalDollar > 0 ? totalDollar.toFixed(2) : '';
     data.push(totalRow);
     
     var ws = XLSX.utils.json_to_sheet(data);
