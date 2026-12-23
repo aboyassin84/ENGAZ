@@ -2142,13 +2142,6 @@ function sumAmounts(items) {
     return items.reduce(function(sum, t) { return sum + EngazPrint.number(t.amount); }, 0);
 }
 
-function sumEuro(items) {
-    return items.reduce(function(sum, t) {
-        var c = extractCurrenciesFromNotes(t.notes);
-        return sum + (c.hasEuro ? c.euro : 0);
-    }, 0);
-}
-
 // التفصيلي: عمود المشروع أو المصروف يختفي إذا كانت قيمته واحدة في كل البنود، وتظهر في رأس التقرير
 function printDetailed() {
     if (!hasTransactionsToPrint()) return;
@@ -2156,17 +2149,12 @@ function printDetailed() {
     var items = currentTransactions.slice();
     var users = getFilteredUserNames();
     var single = analyzeFilteredColumns(items);
-    var euro = sumEuro(items);
     var total = EngazPrint.money(sumAmounts(items));
 
     var columns = [
         { label: '#', w: 4, type: 'center', cell: function(t, i) { return i + 1; } },
         { label: 'المبلغ (دينار)', w: 12, type: 'amount', cell: function(t) { return t.amount; }, total: total }
     ];
-    if (euro) columns.push({ label: 'يورو', w: 9, type: 'amount', total: EngazPrint.money(euro), cell: function(t) {
-        var c = extractCurrenciesFromNotes(t.notes);
-        return c.hasEuro ? EngazPrint.money(c.euro) : '—';
-    } });
     columns.push({ label: 'البيان', w: 32, total: 'الإجمالي (' + items.length + ' بند)', cell: function(t) { return { t: t.description || '', s: t.notes }; } });
     columns.push({ label: 'صاحب الحساب', w: 14, cell: function(t) { return t.account_owner || '—'; } });
     if (users.length > 1) columns.push({ label: 'المستخدم', w: 10, cell: function(t) { return t.user_name || '—'; } });
@@ -2188,8 +2176,7 @@ function printDetailed() {
             ['المشروع', single.hideProjectColumn ? onlyIfNew(single.singleProjectName) : ''],
             ['نوع المصروف', single.hideExpenseColumn ? onlyIfNew(single.singleExpenseName) : '']
         ],
-        stats: [['إجمالي المبلغ (دينار)', total], ['عدد البنود', items.length], ['عدد المستخدمين', users.length]]
-            .concat(euro ? [['إجمالي اليورو', EngazPrint.money(euro)]] : []),
+        stats: [['إجمالي المبلغ (دينار)', total], ['عدد البنود', items.length], ['عدد المستخدمين', users.length]],
         sections: [{
             columns: columns,
             rows: items.map(function(t, i) { return columns.map(function(c) { return c.cell(t, i); }); }),
@@ -2224,10 +2211,8 @@ function printSummary() {
         var rows = Array.from(groups.values()).sort(function(a, b) {
             return order.indexOf(a.kind) - order.indexOf(b.kind) || b.total - a.total;
         });
-        var euro = sumEuro(list);
         return {
             heading: list[0].user_name || 'مستخدم غير معروف',
-            side: euro ? 'يورو: ' + EngazPrint.money(euro) : '',
             columns: [
                 { label: 'النوع', w: 16 },
                 { label: 'الاسم', w: 46 },
@@ -2239,13 +2224,11 @@ function printSummary() {
         };
     });
 
-    var euro = sumEuro(items);
     EngazPrint.open({
         title: 'تقرير المستخدمين الإجمالي',
         fileName: getPrintFileName('إجمالي'),
         meta: [['الفترة', reportPeriod()], ['المستخدمون', getFilteredUserNames().join('، ')], ['النطاق', getFilterInfo()]],
-        stats: [['إجمالي المبلغ (دينار)', EngazPrint.money(sumAmounts(items))], ['عدد البنود', items.length], ['عدد المستخدمين', byUser.size]]
-            .concat(euro ? [['إجمالي اليورو', EngazPrint.money(euro)]] : []),
+        stats: [['إجمالي المبلغ (دينار)', EngazPrint.money(sumAmounts(items))], ['عدد البنود', items.length], ['عدد المستخدمين', byUser.size]],
         sections: sections
     });
 }
