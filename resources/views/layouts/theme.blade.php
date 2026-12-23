@@ -30,6 +30,16 @@
         box-shadow: 0 10px 28px -14px rgba(10, 28, 51, .55);
     }
 
+    .page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 16px; padding: 22px 24px; border-radius: 22px; color: #fff; }
+    .page-head > div:not(.ph-actions) { flex: 1; min-width: 0; }
+    .page-head h1 { font-size: 24px; font-weight: 800; line-height: 1.5; }
+    .page-head p { font-size: 14px; color: #b9c8d9; }
+    .ph-ic { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; border: 1px solid rgba(217, 183, 104, .45); color: var(--gold); }
+    .ph-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-right: auto; }
+    .ph-actions button { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 16px; border-radius: 11px; border: 1px solid rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .1); color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; transition: background .2s; }
+    .ph-actions button:hover { background: rgba(255, 255, 255, .2); }
+    @media (max-width: 560px) { .page-head { padding: 18px; } .page-head h1 { font-size: 20px; } .ph-actions { width: 100%; } .ph-actions button { flex: 1; justify-content: center; } }
+
     /* ---------- القائمة العلوية ---------- */
     .app-nav { position: sticky; top: 0; z-index: 50; background: #fff; border-bottom: 1px solid var(--line); }
     .app-nav::before { content: ''; display: block; height: 3px; background: linear-gradient(90deg, var(--navy), var(--gold), var(--navy)); }

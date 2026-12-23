@@ -944,157 +944,31 @@ function printNote() {
     }
 
     const itemsCount = sourceItems.length;
-    let resultsTotal = 0;
-    
-    const transactionItems = [];
-    sourceItems.forEach((item, index) => {
-        const rawAmount = parseFloat(String(item.dataset.amount || '').replace(/,/g, ''));
-        if (!isNaN(rawAmount)) resultsTotal += rawAmount;
-        const amount = item.querySelector('.font-bold.text-xl')?.innerText || '';
-        const accountOwnerSpan = item.querySelector('.bg-green-50');
-        const accountOwner = accountOwnerSpan ? accountOwnerSpan.innerText.replace('👤 ', '') : '';
-        const description = item.querySelector('.text-gray-800.font-medium')?.innerText || '';
-        const projectSpan = Array.from(item.querySelectorAll('.bg-gray-100, .bg-blue-50')).find(el => el.innerText.includes('📁'));
-        const project = projectSpan ? projectSpan.innerText.replace('📁 ', '').replace('بدون مشروع', '').trim() : '';
-        const dateSpan = Array.from(item.querySelectorAll('.bg-gray-100')).find(el => el.innerText.includes('📅'));
-        const date = dateSpan ? dateSpan.innerText.replace('📅 ', '') : '';
-        const expenseTypeSpan = Array.from(item.querySelectorAll('.bg-purple-100, .bg-gray-100')).find(el => el.innerText.includes('🏷️'));
-        const expenseType = expenseTypeSpan ? expenseTypeSpan.innerText.replace('🏷️ ', '').replace('بدون نوع', '').trim() : '';
-        const notesDiv = item.querySelector('.border-l-2');
-        const notes = notesDiv ? notesDiv.innerText.replace('📌 ', '') : '';
-        const isUncategorized = item.classList.contains('border-r-red-500');
-        
-        let category = '';
-        if (project && project !== '') {
-            category = `📁 ${project}`;
-        } else if (expenseType && expenseType !== '') {
-            category = `🏷️ ${expenseType}`;
-        } else if (isUncategorized) {
-            category = '⚠️ غير مصنف';
-        } else {
-            category = '—';
-        }
-        
-        transactionItems.push({
-            number: index + 1,
-            amount,
-            accountOwner,
-            description,
-            category,
-            date,
-            notes,
-            isUncategorized
-        });
-    });
+    const resultsSum = EngazPrint.money(sourceItems.reduce((sum, item) => sum + EngazPrint.number(item.dataset.amount), 0));
 
-    const formattedResultsTotal = resultsTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const printTitle = isSearchPrint ? 'تقرير نتائج البحث' : 'طباعة الصفحة';
-    const headerMeta = isSearchPrint
-        ? `<p>🔍 كلمة البحث: ${escapeHtml(searchQuery)}</p><p>🔢 رقم الصفحة: ${escapeHtml(serialNumber)}</p>`
-        : `<p>🔢 رقم الصفحة: ${escapeHtml(serialNumber)} | 📋 عدد البنود: ${itemsCount}</p>`;
-    const statsHtml = isSearchPrint
-        ? `<div class="stats-grid">
-                <div class="stat-card green"><div class="label">💰 إجمالي النتائج</div><div class="value">${formattedResultsTotal}</div></div>
-                <div class="stat-card blue"><div class="label">📋 عدد النتائج</div><div class="value">${itemsCount}</div></div>
-           </div>`
-        : `<div class="stats-grid">
-                <div class="stat-card blue"><div class="label">💰 الإجمالي</div><div class="value">${totalAmount}</div></div>
-                <div class="stat-card green"><div class="label">💸 المصروف</div><div class="value">${spentAmount}</div></div>
-                <div class="stat-card purple"><div class="label">⏳ المتبقي</div><div class="value">${remainingAmount}</div></div>
-           </div>`;
-    
-    const printHtml = `
-        <!DOCTYPE html>
-        <html dir="rtl" lang="ar">
-        <head>
-            <meta charset="UTF-8">
-            <title>${printTitle} - ${escapeHtml(noteTitle)}</title>
-            <style>
-                * { margin: 0; padding: 0; box-sizing: border-box; }
-                body { font-family: 'Segoe UI', 'Tahoma', 'Arial', sans-serif; padding: 15px; background: white; font-size: 14px; line-height: 1.5; }
-                .print-container { max-width: 1200px; margin: 0 auto; }
-                .print-header { text-align: center; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 3px solid #2f6093; }
-                .print-header h1 { font-size: 24px; color: #1e40af; margin-bottom: 5px; }
-                .print-header h3 { font-size: 18px; color: #374151; margin-bottom: 8px; }
-                .print-header p { font-size: 12px; color: #6b7280; margin: 3px 0; }
-                .stats-grid { display: flex; justify-content: space-between; gap: 15px; margin-bottom: 25px; flex-wrap: wrap; }
-                .stat-card { flex: 1; border-radius: 16px; padding: 15px; text-align: center; color: white; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-                .stat-card.blue { background: linear-gradient(135deg, #3b82f6, #2563eb); }
-                .stat-card.green { background: linear-gradient(135deg, #10b981, #059669); }
-                .stat-card.purple { background: linear-gradient(135deg, #23967b, #177864); }
-                .stat-card .label { font-size: 12px; opacity: 0.9; margin-bottom: 5px; }
-                .stat-card .value { font-size: 22px; font-weight: bold; }
-                table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-                th { background: #f3f4f6; border-bottom: 2px solid #2f6093; padding: 12px 10px; text-align: right; font-size: 12px; font-weight: bold; }
-                td { border-bottom: 1px solid #e5e7eb; padding: 10px; font-size: 12px; vertical-align: top; }
-                .account-owner { color: #15803d; font-size: 11px; font-weight: bold; margin-bottom: 5px; display: inline-block; background: #dcfce7; padding: 2px 8px; border-radius: 20px; }
-                .description-text { font-weight: 500; margin-bottom: 3px; }
-                .notes-text { color: #6b7280; font-size: 10px; margin-top: 5px; padding-top: 3px; border-top: 1px dashed #e5e7eb; }
-                .category-badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 10px; }
-                .category-project { background: #dbeafe; color: #1e40af; }
-                .category-personal { background: #f3e8ff; color: #6b21a5; }
-                .category-uncategorized { background: #fee2e2; color: #dc2626; }
-                .print-footer { margin-top: 25px; padding-top: 15px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 11px; color: #9ca3af; }
-                @media print { body { margin: 0; padding: 10px; } @page { size: A4; margin: 8mm; } .stat-card, tr { break-inside: avoid; } }
-            </style>
-        </head>
-        <body>
-            <div class="print-container">
-                <div class="print-header">
-                    <h1>منظومة إنجاز الماليـة</h1>
-                    <h3>${escapeHtml(noteTitle)}</h3>
-                    ${isSearchPrint ? '<p style="font-size:16px;color:#047857;font-weight:bold;margin-top:6px;">تقرير نتائج البحث</p>' : ''}
-                    ${headerMeta}
-                    <p>📅 تاريخ الطباعة: ${new Date().toLocaleDateString('ar-EG')} - ${new Date().toLocaleTimeString('ar-EG')}</p>
-                </div>
-                
-                ${statsHtml}
-                
-                <table cellspacing="0">
-                    <thead>
-                        <tr><th style="width: 5%">#</th><th style="width: 12%">المبلغ</th><th style="width: 35%">البيان / التفاصيل</th><th style="width: 18%">التصنيف</th><th style="width: 10%">التاريخ</th><th style="width: 20%">صاحب الحساب</th></tr>
-                    </thead>
-                    <tbody>
-                        ${transactionItems.map(t => {
-                            let categoryClass = 'category-uncategorized';
-                            if (t.category.includes('📁')) categoryClass = 'category-project';
-                            else if (t.category.includes('🏷️')) categoryClass = 'category-personal';
-                            return `<tr><td style="text-align: center;">${t.number}</td><td style="font-weight: bold; color: #1d4a78; white-space: nowrap;">${t.amount}</td><td><div class="description-text">${escapeHtml(t.description)}</div>${t.notes ? `<div class="notes-text">📌 ${escapeHtml(t.notes)}</div>` : ''}</td><td>${t.category !== '—' ? `<span class="category-badge ${categoryClass}">${escapeHtml(t.category)}</span>` : '—'}</td><td style="white-space: nowrap;">${t.date || '—'}</td><td>${t.accountOwner ? `<span class="account-owner">👤 ${escapeHtml(t.accountOwner)}</span>` : '—'}</td></tr>`;
-                        }).join('')}
-                    </tbody>
-                </table>
-                
-                <div class="print-footer">
-                    <p>تم إنشاء هذا التقرير بواسطة منظومة إنجاز الماليـة</p>
-                    <p>جميع الحقوق محفوظة © ${new Date().getFullYear()}</p>
-                </div>
-            </div>
-            <script>
-                setTimeout(function() { window.print(); setTimeout(function() { window.close(); }, 500); }, 500);
-            <\/script>
-        </body>
-        </html>
-    `;
-    
-    const printWindow = window.open('', '_blank', 'width=900,height=700,scrollbars=yes,resizable=yes');
-    if (printWindow) {
-        printWindow.document.write(printHtml);
-        printWindow.document.close();
-    } else {
-        const iframe = document.createElement('iframe');
-        iframe.style.position = 'fixed';
-        iframe.style.top = '-9999px';
-        iframe.style.left = '-9999px';
-        iframe.style.width = '1px';
-        iframe.style.height = '1px';
-        iframe.style.border = 'none';
-        document.body.appendChild(iframe);
-        const iframeDoc = iframe.contentWindow || iframe.contentDocument;
-        iframeDoc.document.open();
-        iframeDoc.document.write(printHtml);
-        iframeDoc.document.close();
-        setTimeout(() => showMessage('✅ جاهز للطباعة', 'success'), 800);
-    }
+    EngazPrint.open({
+        title: isSearchPrint ? 'نتائج بحث في صفحة مالية' : 'كشف صفحة مالية',
+        fileName: noteTitle,
+        meta: [['الصفحة', noteTitle], ['رقم الصفحة', serialNumber], ['كلمة البحث', searchQuery]],
+        stats: isSearchPrint
+            ? [['إجمالي النتائج', resultsSum], ['عدد النتائج', itemsCount]]
+            : [['الإجمالي', totalAmount], ['المصروف', spentAmount], ['المتبقي', remainingAmount], ['عدد البنود', itemsCount]],
+        sections: [{
+            columns: [
+                { label: '#', w: 5, type: 'center' },
+                { label: 'المبلغ', w: 16, type: 'amount' },
+                { label: 'البيان', w: 35 },
+                { label: 'التصنيف', w: 16 },
+                { label: 'صاحب الحساب', w: 18 },
+                { label: 'التاريخ', w: 12, type: 'center' }
+            ],
+            rows: sourceItems.map(({ dataset: d }, i) => [
+                i + 1, EngazPrint.money(EngazPrint.number(d.amount)), { t: d.description, s: d.notes },
+                EngazPrint.clean([d.project, d.expense].filter(Boolean).join(' / ')) || 'غير مصنف', d.accountOwner || '—', d.date || '—'
+            ]),
+            total: ['', resultsSum, `الإجمالي (${itemsCount} بند)`, '', '', '']
+        }]
+    });
 }
 
 // ============================================================

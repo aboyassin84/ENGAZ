@@ -5,9 +5,7 @@
 
 @section('content')
     <!-- رأس الصفحة -->
-    <div class="card-header bg-dark text-white text-center fw-bold">
-        {{ __('إدارة الصلاحيات') }}
-    </div>
+    @include('layouts.page-head', ['icon' => 'key', 'title' => 'إدارة الصلاحيات', 'text' => 'الصلاحيات الموجودة وربطها بالمستخدمين'])
 
     
     <div class="card-body">

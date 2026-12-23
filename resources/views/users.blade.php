@@ -6,10 +6,8 @@
 
 <div class="container">
     <div class="col-lg-12 col-md-10 mx-auto">
+        @include('layouts.page-head', ['icon' => 'users', 'title' => 'إدارة المستخدمين', 'text' => 'بيانات المستخدمين وحالتهم وصلاحياتهم'])
         <div class="card shadow-sm">
-            <div class="alert text-white text-center fw-bold bg-dark">
-                <h4 class="mb-0">👤 إدارة المستخدمين</h4>
-            </div>
             <div class="card-body">
 
                 {{-- رسائل النجاح والخطأ --}}

@@ -109,6 +109,8 @@
 <body>
 
 {{-- ========== هنا استدعاء النافبار ========== --}}
+<script>window.ENGAZ_PRINT = @json(['logo' => asset('Enjaz-192.png'), 'user' => auth()->user()?->name_ar ?: auth()->user()?->name]);</script>
+<script src="{{ asset('js/ingaz-print.js') }}?v={{ @filemtime(public_path('js/ingaz-print.js')) }}"></script>
 @include('layouts.navbar')
 {{-- شريط التنبيه بحالة التقمص --}}
 @if(session()->has('impersonate_original_user_id'))

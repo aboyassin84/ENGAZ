@@ -1,42 +1,23 @@
 @extends('layouts.app')
 
-@section('title', '📊 التقارير والتحليلات')
+@section('title', 'التقارير والتحليلات')
 
 @section('content')
 <div class="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
     <div class="container mx-auto px-3 md:px-4 py-4 md:py-6 max-w-7xl">
         
         {{-- رأس الصفحة --}}
-        <div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl md:rounded-2xl p-4 md:p-6 text-white shadow-xl mb-4 md:mb-6">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 md:w-12 md:h-12 bg-white/20 rounded-xl flex items-center justify-center">
-                        <svg class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                        </svg>
-                    </div>
-                    <div>
-                        <h1 class="text-xl md:text-3xl font-bold">التقارير والتحليلات</h1>
-                        <p class="text-xs md:text-sm text-blue-100 mt-0.5 md:mt-1">تحليل جميع المصروفات حسب الشهر</p>
-                    </div>
-                </div>
-                
-                <div class="flex flex-wrap items-center gap-2 shrink-0">
-                    <button id="excelBtn"
-                            class="bg-white/20 hover:bg-white/30 backdrop-blur-sm px-4 py-2 rounded-xl text-sm font-medium transition-all duration-300 flex items-center justify-center gap-2 border border-white/30">
-                        <span>📊</span>
-                        <span>Excel</span>
-                    </button>
-                    <button id="printBtn" 
-                            class="bg-white/20 hover:bg-white/30 backdrop-blur-sm px-4 py-2 rounded-xl text-sm font-medium transition-all duration-300 flex items-center justify-center gap-2 border border-white/30">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
-                        </svg>
-                        <span>طباعة التقرير</span>
-                    </button>
-                </div>
+        <header class="ledger-hero page-head">
+            <span class="ph-ic">@include('layouts.icon', ['name' => 'projects', 'class' => 'w-6 h-6'])</span>
+            <div>
+                <h1>التقارير والتحليلات</h1>
+                <p>تحليل جميع المصروفات حسب الشهر</p>
             </div>
-        </div>
+            <div class="ph-actions">
+                <button type="button" id="excelBtn">@include('layouts.icon', ['name' => 'upload']) Excel</button>
+                <button type="button" id="printBtn">@include('layouts.icon', ['name' => 'print']) طباعة التقرير</button>
+            </div>
+        </header>
 
         {{-- التبويبات --}}
         <div class="mb-4 md:mb-6">
@@ -705,7 +686,6 @@ const API_ALL_DATA_URL = "{{ route('api.all-transactions-data') }}";
 const API_PROJECTS_DATA_URL = "{{ route('api.projects-data') }}";
 const API_PERSONAL_DATA_URL = "{{ route('api.personal-transactions') }}";
 const NOTES_SHOW_BASE = @json(url('/notes'));
-const COMPANY_NAME = "شركة القمم العاليــة";
 
 // ============================================
 // التبويبات
@@ -1404,185 +1384,50 @@ function exportAnalysisExcel() {
     showMessage('✅ تم تصدير ' + printData.transactions.length + ' بند إلى Excel', 'success');
 }
 
-// ============================================
-// دالة الطباعة - تنسيق عرض مثل تقرير المالك
-// ============================================
+// طباعة التقرير المعروض
 function printReport() {
-    let printData = null;
-    if (currentActiveTab === 'all') printData = currentAllPrintData;
-    else if (currentActiveTab === 'projects') printData = currentProjectsPrintData;
-    else printData = currentPersonalPrintData;
-    
-    if (!printData) {
+    const data = getActiveAnalysisReport();
+    if (!data) {
         showMessage('الرجاء إجراء بحث أولاً', 'warning');
         return;
     }
-    
-    const isAll = printData.type === 'all';
-    const isProjects = printData.type === 'projects';
-    const isPersonal = printData.type === 'personal';
-    
+
+    const isAll = data.type === 'all';
+    const isProjects = data.type === 'projects';
+    const from = getMonthName(data.date_from_month), to = getMonthName(data.date_to_month);
+    const range = from === to ? from : `${from} إلى ${to}`;
     const title = isAll ? 'تقرير جميع المصروفات' : (isProjects ? 'تقرير المشاريع' : 'تقرير المصروفات الشخصية');
-    const headerColor = isAll ? '#1d4a78' : (isProjects ? '#2563eb' : '#177864');
-    
-    const rangeText = printData.date_from_month === printData.date_to_month ? 
-        getMonthName(printData.date_from_month) : `${getMonthName(printData.date_from_month)} إلى ${getMonthName(printData.date_to_month)}`;
-    
-    let filterInfo = '';
-    if (isProjects && printData.selected_projects_names && printData.selected_projects_names.length > 0) {
-        filterInfo = `<p style="margin-top:5px;font-size:14px;">📁 المشاريع المختارة: ${printData.selected_projects_names.join('، ')}</p>`;
-    } else if (isPersonal && printData.expense_type_label && printData.expense_type_label !== 'الكل') {
-        filterInfo = `<p style="margin-top:5px;font-size:14px;">🏷️ نوع المصروف: ${printData.expense_type_label}</p>`;
-    }
-    
-    const printDate = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
-    const printTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-    
-    const total = printData.transactions.reduce((sum, t) => sum + parseFloat(t.amount.replace(/,/g, '')), 0);
-    const fileName = `تقرير_${title.replace(/ /g, '_')}_${new Date().toISOString().slice(0,10)}`;
-    
-    const printHtml = `<!DOCTYPE html>
-    <html dir="rtl" lang="ar">
-    <head>
-        <meta charset="UTF-8">
-        <title>${title}</title>
-        <style>
-            *{margin:0;padding:0;box-sizing:border-box}
-            body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;padding:15px;background:white;font-size:13px;line-height:1.6;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-            @media print{@page{size:A4 landscape;margin:8mm 10mm}body{padding:0}.no-print{display:none!important}}
-            
-            .print-header{background:linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #60a5fa 100%);border-radius:12px;padding:18px 22px;margin-bottom:18px;color:white;position:relative;overflow:hidden}
-            .print-header-content{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1;flex-wrap:wrap;gap:10px}
-            .print-header-right{display:flex;align-items:center;gap:12px}
-            .print-logo{font-size:30px;background:rgba(255,255,255,0.15);width:50px;height:50px;border-radius:10px;display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,0.2)}
-            .print-title h1{font-size:20px;font-weight:800}
-            .print-title .subtitle{font-size:12px;opacity:0.9}
-            .print-header-left{text-align:left;font-size:11px;opacity:0.9;background:rgba(255,255,255,0.1);padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);line-height:1.7}
-            .print-filter-info{margin-top:8px;padding:6px 12px;background:rgba(255,255,255,0.08);border-radius:6px;border:1px dashed rgba(255,255,255,0.2);display:inline-block;font-size:11px}
-            .print-range-info{margin-top:6px;font-size:13px;opacity:0.95}
-            
-            .print-total-summary{background:linear-gradient(135deg,#10b981,#059669);color:white;padding:10px 18px;border-radius:8px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:600}
-            .print-total-summary span:last-child{font-size:20px;font-weight:800}
-            
-            .print-table-wrapper{background:white;border-radius:8px;overflow-x:auto;border:1px solid #e8edf5}
-            .print-table{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}
-            .print-table thead{background:#f1f5f9}
-            .print-table th{padding:10px 12px;text-align:center;font-weight:700;font-size:11px;color:#334155;text-transform:uppercase;border-bottom:2px solid #cbd5e1;white-space:nowrap}
-            .print-table td{padding:8px 10px;border-bottom:1px solid #f1f5f9;vertical-align:middle;text-align:right;font-size:12px}
-            .print-table tbody tr:nth-child(even){background:#fafcff}
-            .col-amount{font-weight:700;color:#1e40af;text-align:center;white-space:nowrap;font-size:14px}
-            .col-date{text-align:center;white-space:nowrap}
-            .col-notes{font-size:11px;color:#4b5563}
-            .col-type{text-align:center;white-space:nowrap}
-            .col-account{text-align:center;white-space:nowrap}
-            
-            .print-footer{margin-top:20px;padding-top:14px;border-top:2px solid #e8edf5;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:11px}
-            .print-footer .footer-left{color:#94a3b8}
-            .print-footer .footer-right{display:flex;gap:14px;color:#94a3b8}
-            
-            .print-button{display:block;margin:16px auto 0;padding:10px 24px;background:#2f6093;color:white;border:none;border-radius:8px;font-size:14px;cursor:pointer;font-weight:600}
-        </style>
-    </head>
-    <body>
-        <div class="print-header">
-            <div class="print-header-content">
-                <div class="print-header-right">
-                    <div class="print-logo">📒</div>
-                    <div class="print-title">
-                        <h1>${COMPANY_NAME}</h1>
-                        <div class="subtitle">${title}</div>
-                    </div>
-                </div>
-                <div class="print-header-left">
-                    <div>📅 <strong>التاريخ:</strong> ${printDate}</div>
-                    <div>⏰ <strong>الوقت:</strong> ${printTime}</div>
-                    <div>📋 <strong>رقم التقرير:</strong> RPT-${String(Date.now()).slice(-6)}</div>
-                </div>
-            </div>
-            <div class="print-range-info">📅 الفترة: <strong>${rangeText}</strong></div>
-            ${filterInfo}
-        </div>
-        
-        <div class="print-total-summary">
-            <span>📊 إجمالي البنود المعروضة</span>
-            <span>💰 ${total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-        </div>
-        
-        <div class="print-table-wrapper">
-            <table class="print-table">
-                <thead>
-                    <tr>
-                        <th style="width:5%">#</th>
-                        <th style="width:10%">المبلغ</th>
-                        ${isAll ? `<th style="width:12%">النوع</th>` : ''}
-                        <th style="width:${isAll ? '25%' : '30%'}">البيان</th>
-                        <th style="width:${isAll ? '18%' : '20%'}">الملاحظات</th>
-                        <th style="width:${isAll ? '15%' : '17%'}">صاحب الحساب</th>
-                        <th style="width:10%">التاريخ</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${printData.transactions.map((t, i) => {
-                        let typeLabel = '';
-                        let typeIcon = '';
-                        if (t.item_type === 'project') {
-                            typeLabel = t.project_name || 'مشروع';
-                            typeIcon = '🏗️';
-                        } else if (t.item_type === 'personal') {
-                            typeLabel = t.expense_type || 'شخصي';
-                            typeIcon = '👤';
-                        } else {
-                            typeLabel = 'غير مصنف';
-                            typeIcon = '⚠️';
-                        }
-                        return `<tr>
-                            <td style="text-align:center">${i+1}</td>
-                            <td class="col-amount">${t.amount}</td>
-                            ${isAll ? `<td class="col-type">${typeIcon} ${escapeHtml(typeLabel)}</td>` : ''}
-                            <td>${escapeHtml(t.description)}</td>
-                            <td class="col-notes">${t.notes ? escapeHtml(t.notes) : '—'}</td>
-                            <td class="col-account">${t.account_owner ? escapeHtml(t.account_owner) : '—'}</td>
-                            <td class="col-date">${t.date}</td>
-                        </tr>`;
-                    }).join('')}
-                </tbody>
-            </table>
-        </div>
-        
-        <div class="print-footer">
-            <div class="footer-left">
-                <strong>${COMPANY_NAME}</strong> - منظومة إنجاز الماليـة<br>
-                © ${new Date().getFullYear()} - جميع الحقوق محفوظة
-            </div>
-            <div class="footer-right">
-                <span>📄 ${printData.transaction_count} بند</span>
-                <span>💰 ${total.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</span>
-            </div>
-        </div>
-        
-        <button class="print-button no-print" onclick="window.print()">🖨️ اضغط للطباعة</button>
-        
-        <script>
-            document.title='${fileName}';
-            setTimeout(function() {
-                window.print();
-                setTimeout(function() {
-                    window.close();
-                }, 500);
-            }, 300);
-        <\/script>
-    </body>
-    </html>`;
-    
-    const printWindow = window.open('', '_blank', 'width=1100,height=800');
-    if (!printWindow) {
-        showMessage('تم منع النافذة المنبثقة. الرجاء السماح بها.', 'warning');
-        return;
-    }
-    
-    printWindow.document.write(printHtml);
-    printWindow.document.close();
-    printWindow.focus();
+    const total = data.transactions.reduce((sum, t) => sum + EngazPrint.number(t.amount), 0);
+    const category = t => t.item_type === 'project' ? (t.project_name || 'مشروع')
+        : (t.item_type === 'personal' ? (t.expense_type || 'شخصي') : 'غير مصنف');
+
+    EngazPrint.open({
+        title: title,
+        fileName: `${title} ${range}`,
+        landscape: true,
+        meta: [
+            ['الفترة', range],
+            ['المشاريع', isProjects ? (data.selected_projects_names || []).join('، ') : ''],
+            ['نوع المصروف', !isAll && !isProjects ? (data.expense_type_label || '').replace(/^[-\s]+|[-\s]+$/g, '') : '']
+        ],
+        stats: [['إجمالي المبلغ', EngazPrint.money(total)], ['عدد البنود', data.transactions.length]],
+        sections: [{
+            columns: [
+                { label: '#', w: 4, type: 'center' },
+                { label: 'المبلغ', w: 13, type: 'amount' },
+                { label: 'البيان', w: 40 },
+                { label: 'التصنيف', w: 18 },
+                { label: 'صاحب الحساب', w: 15 },
+                { label: 'التاريخ', w: 10, type: 'center' }
+            ],
+            rows: data.transactions.map((t, i) => [
+                i + 1, t.amount, { t: t.description, s: t.notes },
+                isAll ? category(t) : (isProjects ? (t.project_name || '—') : (t.expense_type || '—')),
+                t.account_owner || '—', t.date
+            ]),
+            total: ['', EngazPrint.money(total), `الإجمالي (${data.transactions.length} بند)`, '', '', '']
+        }]
+    });
 }
 
 // ============================================

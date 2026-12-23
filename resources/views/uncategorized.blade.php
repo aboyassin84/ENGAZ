@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', '⚠️ القيود غير المصنفة')
+@section('title', 'القيود غير المصنفة')
 
 @section('content')
 <style>
@@ -632,26 +632,7 @@
 <div class="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-amber-50/30">
     <div class="container mx-auto px-3 py-4 max-w-7xl">
 
-        {{-- رأس الصفحة --}}
-        <div class="relative mb-5">
-            <div class="absolute inset-0 bg-gradient-to-r from-amber-500/10 to-orange-500/10 rounded-2xl blur-2xl"></div>
-            <div class="relative flex items-center justify-between gap-3 flex-wrap">
-                <div class="flex items-center gap-3">
-                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/40 transition-transform hover:scale-105">
-                        <span class="text-3xl">⚠️</span>
-                    </div>
-                    <div>
-                        <h1 class="text-xl md:text-2xl font-bold bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">
-                            القيود غير المصنفة
-                        </h1>
-                        <p class="text-xs text-gray-500 flex items-center gap-2 mt-0.5">
-                            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                            صنّف القيود بسرعة عبر اختيار مشروع أو نوع مصروف
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
+        @include('layouts.page-head', ['icon' => 'bolt', 'title' => 'القيود غير المصنفة', 'text' => 'صنّف القيود بسرعة عبر اختيار مشروع أو نوع مصروف'])
 
         {{-- التبويبات --}}
         <div class="bg-white rounded-2xl shadow-lg border border-gray-100/80 overflow-hidden mb-4">
@@ -1516,7 +1497,10 @@ function loadNotesForUser(userId) {
 // ============================================
 // تحميل البيانات
 // ============================================
+let loadedFilters = {}; // ما عُرض فعلاً، للطباعة
+
 function loadData() {
+    const label = id => (document.querySelector('#' + id + ' .custom-select-label')?.textContent || '').trim();
     const userId = document.getElementById('userDropdown').dataset.value || '';
     const noteId = document.getElementById('noteDropdown').dataset.value || '';
     const dateFrom = document.getElementById('filterDateFrom').value;
@@ -1530,6 +1514,8 @@ function loadData() {
     if (dateTo) params.append('date_to', dateTo);
     if (search) params.append('q', search);
 
+    const requested = { from: dateFrom, to: dateTo, search, allUsers: !userId, user: label('userDropdown'), note: label('noteDropdown') };
+
     document.getElementById('loadingIndicator').classList.remove('hidden');
 
     fetch(ROUTES.data + '?' + params.toString(), {
@@ -1541,6 +1527,7 @@ function loadData() {
     })
     .then(data => {
         currentData = data.transactions;
+        loadedFilters = requested;
         renderData(data);
         document.getElementById('loadingIndicator').classList.add('hidden');
     })
@@ -1893,147 +1880,38 @@ function printUncategorizedResults() {
         return;
     }
 
-    const COMPANY_NAME = 'شركة القمم العاليــة';
-    const title = 'تقرير القيود غير المصنفة';
-    const printDate = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
-    const printTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-    const search = (document.getElementById('filterSearch')?.value || '').trim();
-    const dateFrom = document.getElementById('filterDateFrom')?.value || '';
-    const dateTo = document.getElementById('filterDateTo')?.value || '';
-    const userLabel = document.querySelector('#userDropdown .custom-select-label')?.textContent || 'كل المستخدمين';
-    const noteLabel = document.querySelector('#noteDropdown .custom-select-label')?.textContent || 'كل الصفحات';
-    const total = currentData.reduce(function(sum, t) {
-        return sum + parseFloat(String(t.amount_raw != null ? t.amount_raw : t.amount).toString().replace(/,/g, '') || 0);
-    }, 0);
-    const formattedTotal = total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const fileName = 'تقرير_القيود_غير_المصنفة_' + new Date().toISOString().slice(0, 10);
+    const total = EngazPrint.money(currentData.reduce((sum, t) => sum + EngazPrint.number(t.amount_raw != null ? t.amount_raw : t.amount), 0));
 
-    let filterInfo = '<div class="print-filter-info">👤 ' + escapeHtml(userLabel) + ' | 📄 ' + escapeHtml(noteLabel) + '</div>';
-    if (search) {
-        filterInfo += '<div class="print-filter-info">🔍 كلمة البحث: ' + escapeHtml(search) + '</div>';
-    }
+    const { from, to, search, allUsers, user, note } = loadedFilters;
 
-    function hasPrintValue(value) {
-        return value != null && String(value).trim() !== '' && String(value).trim() !== '—';
-    }
-    const showDescription = currentData.some(function(t) { return hasPrintValue(t.description); });
-    const showNotes = currentData.some(function(t) { return hasPrintValue(t.notes); });
-    const showOwner = currentData.some(function(t) { return hasPrintValue(t.account_owner); });
-    const showNoteTitle = currentData.some(function(t) { return hasPrintValue(t.note_title); });
-    const showDate = currentData.some(function(t) { return hasPrintValue(t.date); });
-
-    const printHtml = `<!DOCTYPE html>
-    <html dir="rtl" lang="ar">
-    <head>
-        <meta charset="UTF-8">
-        <title>${title}</title>
-        <style>
-            *{margin:0;padding:0;box-sizing:border-box}
-            body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;padding:15px;background:white;font-size:15px;line-height:1.65;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-            @media print{@page{size:A4 landscape;margin:8mm 10mm}body{padding:0}.no-print{display:none!important}}
-            .print-header{background:linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #60a5fa 100%);border-radius:12px;padding:18px 22px;margin-bottom:18px;color:white}
-            .print-header-content{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
-            .print-header-right{display:flex;align-items:center;gap:12px}
-            .print-logo{font-size:30px;background:rgba(255,255,255,0.15);width:50px;height:50px;border-radius:10px;display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,0.2)}
-            .print-title h1{font-size:22px;font-weight:800}
-            .print-title .subtitle{font-size:14px;opacity:0.9}
-            .print-header-left{text-align:left;font-size:13px;opacity:0.9;background:rgba(255,255,255,0.1);padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);line-height:1.7}
-            .print-filter-info{margin-top:8px;padding:6px 12px;background:rgba(255,255,255,0.08);border-radius:6px;border:1px dashed rgba(255,255,255,0.2);display:inline-block;font-size:13px;margin-left:6px}
-            .print-range-info{margin-top:6px;font-size:15px;opacity:0.95}
-            .print-total-summary{background:linear-gradient(135deg,#10b981,#059669);color:white;padding:10px 18px;border-radius:8px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:600}
-            .print-total-summary span:last-child{font-size:20px;font-weight:800}
-            .print-table-wrapper{background:white;border-radius:8px;overflow-x:auto;border:1px solid #e8edf5}
-            .print-table{width:100%;border-collapse:collapse;font-size:14px;min-width:650px}
-            .print-table thead{background:#f1f5f9}
-            .print-table th{padding:11px 12px;text-align:center;font-weight:700;font-size:13px;color:#334155;text-transform:uppercase;border-bottom:2px solid #cbd5e1;white-space:nowrap}
-            .print-table td{padding:9px 10px;border-bottom:1px solid #f1f5f9;vertical-align:middle;text-align:right;font-size:14px}
-            .print-table tbody tr:nth-child(even){background:#fafcff}
-            .col-amount{font-weight:700;color:#1e40af;text-align:center;white-space:nowrap;font-size:16px}
-            .col-date{text-align:center;white-space:nowrap}
-            .col-notes{font-size:13px;color:#4b5563}
-            .print-footer{margin-top:20px;padding-top:14px;border-top:2px solid #e8edf5;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px}
-            .print-footer .footer-left{color:#94a3b8}
-            .print-footer .footer-right{display:flex;gap:14px;color:#94a3b8}
-            .print-button{display:block;margin:16px auto 0;padding:10px 24px;background:#2f6093;color:white;border:none;border-radius:8px;font-size:14px;cursor:pointer;font-weight:600}
-        </style>
-    </head>
-    <body>
-        <div class="print-header">
-            <div class="print-header-content">
-                <div class="print-header-right">
-                    <div class="print-logo">📒</div>
-                    <div class="print-title">
-                        <h1>${COMPANY_NAME}</h1>
-                        <div class="subtitle">${title}</div>
-                    </div>
-                </div>
-                <div class="print-header-left">
-                    <div>📅 <strong>التاريخ:</strong> ${printDate}</div>
-                    <div>⏰ <strong>الوقت:</strong> ${printTime}</div>
-                    <div>📋 <strong>رقم التقرير:</strong> RPT-${String(Date.now()).slice(-6)}</div>
-                </div>
-            </div>
-            <div class="print-range-info">📅 الفترة: <strong>${escapeHtml(dateFrom || '—')} إلى ${escapeHtml(dateTo || '—')}</strong></div>
-            ${filterInfo}
-        </div>
-        <div class="print-total-summary">
-            <span>📊 عدد القيود: ${currentData.length}</span>
-            <span>💰 ${formattedTotal}</span>
-        </div>
-        <div class="print-table-wrapper">
-            <table class="print-table">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>المبلغ</th>
-                        ${showDescription ? '<th>البيان</th>' : ''}
-                        ${showNotes ? '<th>الملاحظات</th>' : ''}
-                        ${showOwner ? '<th>صاحب الحساب</th>' : ''}
-                        ${showNoteTitle ? '<th>الصفحة</th>' : ''}
-                        ${showDate ? '<th>التاريخ</th>' : ''}
-                    </tr>
-                </thead>
-                <tbody>
-                    ${currentData.map(function(t, i) {
-                        return '<tr>' +
-                            '<td style="text-align:center">' + (i + 1) + '</td>' +
-                            '<td class="col-amount">' + escapeHtml(t.amount) + '</td>' +
-                            (showDescription ? '<td>' + escapeHtml(t.description || '—') + '</td>' : '') +
-                            (showNotes ? '<td class="col-notes">' + escapeHtml(t.notes) + '</td>' : '') +
-                            (showOwner ? '<td>' + escapeHtml(t.account_owner) + '</td>' : '') +
-                            (showNoteTitle ? '<td>' + escapeHtml(t.note_title) + '</td>' : '') +
-                            (showDate ? '<td class="col-date">' + (t.date || '—') + '</td>' : '') +
-                        '</tr>';
-                    }).join('')}
-                </tbody>
-            </table>
-        </div>
-        <div class="print-footer">
-            <div class="footer-left">
-                <strong>${COMPANY_NAME}</strong> - منظومة إنجاز الماليـة<br>
-                © ${new Date().getFullYear()} - جميع الحقوق محفوظة
-            </div>
-            <div class="footer-right">
-                <span>📄 ${currentData.length} قيد</span>
-                <span>💰 ${formattedTotal}</span>
-            </div>
-        </div>
-        <button class="print-button no-print" onclick="window.print()">🖨️ اضغط للطباعة</button>
-        <script>
-            document.title='${fileName}';
-            setTimeout(function() { window.print(); setTimeout(function() { window.close(); }, 500); }, 300);
-        <\/script>
-    </body>
-    </html>`;
-
-    const printWindow = window.open('', '_blank', 'width=1100,height=800');
-    if (!printWindow) {
-        showMessage('تم منع النافذة المنبثقة. الرجاء السماح بها.', 'warning');
-        return;
-    }
-    printWindow.document.write(printHtml);
-    printWindow.document.close();
-    printWindow.focus();
+    EngazPrint.open({
+        title: 'تقرير القيود غير المصنفة',
+        landscape: true,
+        meta: [
+            ['الفترة', EngazPrint.period(from, to)],
+            ['المستخدم', user],
+            ['الصفحة', note],
+            ['كلمة البحث', search]
+        ],
+        stats: [['إجمالي المبلغ', total], ['عدد القيود', currentData.length]],
+        sections: [{
+            columns: [
+                { label: '#', w: 4, type: 'center' },
+                { label: 'المبلغ', w: 13, type: 'amount' },
+                { label: 'البيان', w: 42 },
+                { label: 'صاحب الحساب', w: 15 },
+                ...(allUsers ? [{ label: 'المستخدم', w: 11 }] : []),
+                { label: 'الصفحة', w: 16 },
+                { label: 'التاريخ', w: 10, type: 'center' }
+            ],
+            rows: currentData.map((t, i) => [
+                i + 1, t.amount, { t: t.description || '—', s: t.notes && t.notes !== '—' ? t.notes : '' },
+                t.account_owner || '—', ...(allUsers ? [t.user_name || '—'] : []),
+                t.note_title || '—', t.date || '—'
+            ]),
+            total: ['', total, `الإجمالي (${currentData.length} قيد)`]
+        }]
+    });
 }
 
 // ============================================

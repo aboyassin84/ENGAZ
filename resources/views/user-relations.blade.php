@@ -4,10 +4,8 @@
 
 @section('content')
 <div class="container py-4">
+    @include('layouts.page-head', ['icon' => 'users', 'title' => 'علاقات المستخدمين', 'text' => 'عدد الصفحات والبنود لكل مستخدم'])
     <div class="card shadow-sm">
-        <div class="alert text-white text-center fw-bold bg-dark mb-0">
-            <h4 class="mb-0">علاقات المستخدمين</h4>
-        </div>
         <div class="card-body">
             <div class="table-responsive">
                 <table class="table table-bordered table-striped text-center">

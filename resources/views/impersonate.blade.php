@@ -2,25 +2,14 @@
 @extends('layouts.app')
 
 
-@section('title', '🔑 التقمص - تسجيل الدخول باسم المستخدم')
+@section('title', 'الدخول باسم مستخدم')
 
 @section('content')
 <div class="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-50 py-8 px-4">
     <div class="container mx-auto max-w-4xl">
         
-        {{-- رأس الصفحة --}}
-        <div class="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl p-6 text-white shadow-xl mb-6">
-            <div class="flex items-center gap-4">
-                <div class="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center text-3xl">
-                    🔑
-                </div>
-                <div>
-                    <h1 class="text-2xl font-bold">التقمص - تسجيل الدخول باسم المستخدم</h1>
-                    <p class="text-indigo-100 text-sm">اختر المستخدم الذي تريد تسجيل الدخول باسمه للدعم الفني</p>
-                </div>
-            </div>
-        </div>
-        
+        @include('layouts.page-head', ['icon' => 'key', 'title' => 'الدخول باسم مستخدم', 'text' => 'اختر المستخدم الذي تريد تسجيل الدخول باسمه للدعم الفني'])
+
         {{-- معلومات --}}
         <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6 text-blue-800 text-sm">
             <div class="flex items-start gap-3">

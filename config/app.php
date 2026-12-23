@@ -17,8 +17,6 @@ return [
     */
 
     'name' => env('APP_NAME', 'Laravel'),
-    'company_name' => env('APP_COMPANY_NAME', 'اسم الشركة الافتراضي'),
-    'company_name_en' => env('APP_COMPANY_NAME_EN', 'COMPANY'),
 
 
     /*
