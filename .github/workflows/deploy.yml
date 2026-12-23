@@ -8,10 +8,28 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST || vars.SSH_HOST }}
+      SSH_PORT: ${{ secrets.SSH_PORT || vars.SSH_PORT }}
+      SSH_USER: ${{ secrets.SSH_USER || vars.SSH_USER }}
     steps:
       - uses: actions/checkout@v4
 
-      # 1. إعداد المفتاح باستخدام إجراء جاهز (أكثر أماناً)
+      - name: Check SSH settings
+        run: |
+          set -e
+          missing=
+          [ -n "$SSH_HOST" ] || missing="$missing SSH_HOST"
+          [ -n "$SSH_PORT" ] || missing="$missing SSH_PORT"
+          [ -n "$SSH_USER" ] || missing="$missing SSH_USER"
+          if [ -n "$missing" ]; then
+            echo "القيم دي فاضية في GitHub: $missing"
+            echo "حطها في Settings → Secrets and variables → Actions"
+            echo "Secrets للمفتاح، وVariables أو Secrets للعنوان والبورت والمستخدم."
+            exit 1
+          fi
+          echo "HOST=$SSH_HOST PORT=$SSH_PORT USER=$SSH_USER"
+
       - name: Setup SSH Agent
         uses: webfactory/ssh-agent@v0.9.0
         with:
@@ -20,11 +38,13 @@ jobs:
       - name: Add server to known_hosts
         run: |
           mkdir -p ~/.ssh
-          ssh-keyscan -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+          chmod 700 ~/.ssh
+          ssh-keyscan -H -T 30 -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
 
       - name: Show remote home
         run: |
-          ssh -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" \
+          ssh -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
             'echo USER=$(whoami); echo PWD=$(pwd); echo HOME=$HOME; ls -la'
 
       - name: Mark this release
@@ -35,25 +55,19 @@ jobs:
       - name: Upload files
         run: |
           set -e
-          HOST="${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}"
-          SSH_CMD="ssh -p ${{ secrets.SSH_PORT }}"
           DIR="alingaz/ENGAZ"
           echo "Uploading to ~/$DIR"
-
-          # تأكد من إنشاء المجلد على الخادم قبل الرفع (لتجنب فشل rsync)
-          $SSH_CMD $HOST "mkdir -p ~/$DIR"
-
-          # استخدام rsync (الوكيل سيقوم بتمرير المفتاح تلقائياً)
-          rsync -rlzct --no-perms -e "$SSH_CMD" \
+          ssh -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "mkdir -p ~/$DIR"
+          rsync -rlzct --no-perms -e "ssh -p $SSH_PORT" \
             --exclude='/.git/' --exclude='/.github/' --exclude='/.env' \
             --exclude='/node_modules/' --exclude='/vendor/' \
             --exclude='/storage/' --exclude='/bootstrap/cache/' \
-            ./ "$HOST:$DIR/"
+            ./ "$SSH_USER@$SSH_HOST:$DIR/"
 
       - name: Clear Laravel views
         run: |
           set +e
           DIR="alingaz/ENGAZ"
-          ssh -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" \
+          ssh -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
             "if [ -f ~/$DIR/artisan ]; then cd ~/$DIR && php artisan view:clear && php artisan cache:clear && php artisan config:clear; fi"
           true
