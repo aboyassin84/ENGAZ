@@ -229,18 +229,17 @@
 
 {{-- مودال إضافة / تعديل بند --}}
 <div id="transactionModal" class="ingaz-modal hidden">
-    <div class="ingaz-sheet bg-white rounded-3xl shadow-2xl overflow-hidden w-full max-w-lg mx-auto max-h-[90vh] flex flex-col">
-        
-        <div class="bg-gradient-to-r from-indigo-600 to-purple-600 px-4 sm:px-6 py-4 shrink-0">
-            <div class="flex justify-between items-center">
-                <div class="flex-1">
+    <div class="ingaz-sheet bg-white overflow-hidden w-full max-w-lg mx-auto max-h-[90vh] flex flex-col">
+        <div class="ingaz-sheet-head bg-gradient-to-r from-indigo-600 to-purple-600 px-4 sm:px-6 py-4 shrink-0">
+            <div class="flex justify-between items-center gap-3">
+                <span class="ingaz-sheet-mark" aria-hidden="true">+</span>
+                <div class="flex-1 min-w-0">
                     <h3 id="modalTitle" class="text-white font-bold text-lg sm:text-xl">إضافة بند جديد</h3>
-                    <p class="text-indigo-100 text-xs mt-1">أدخل تفاصيل العملية المالية</p>
+                    <p id="modalSubtitle" class="text-indigo-100 text-xs mt-1">أدخل تفاصيل العملية المالية</p>
                 </div>
-                <button onclick="closeModal()" 
-                        class="text-white text-2xl hover:rotate-90 transition duration-300 w-10 h-10 flex items-center justify-center rounded-full hover:bg-white/10 active:bg-white/20">
-                    &times;
-                </button>
+                <button type="button" onclick="closeModal()"
+                        class="ingaz-sheet-x"
+                        aria-label="إغلاق">×</button>
             </div>
         </div>
 
@@ -627,27 +626,110 @@
         align-items: center;
         justify-content: center;
         padding: 12px;
-        background: rgba(10, 28, 51, .46);
+        perspective: 1400px;
+        background:
+            radial-gradient(900px 420px at 50% 115%, rgba(217, 183, 104, .18), transparent 58%),
+            rgba(10, 28, 51, .62);
         opacity: 0;
         pointer-events: none;
         visibility: hidden;
-        transition: opacity .2s ease, visibility .2s ease;
     }
     .ingaz-modal.hidden { display: none !important; }
     .ingaz-modal.is-open,
     .ingaz-modal.is-closing { display: flex !important; visibility: visible; }
-    .ingaz-modal.is-open { opacity: 1; pointer-events: auto; }
+    .ingaz-modal.is-open { pointer-events: auto; animation: veilIn .28s ease forwards; }
+    .ingaz-modal.is-closing { pointer-events: none; animation: veilOut .22s ease forwards; }
     .ingaz-sheet {
+        position: relative;
         width: 100%;
-        transform: translate3d(0, 16px, 0) scale(.975);
+        border-radius: 22px;
+        border: 1px solid rgba(217, 183, 104, .35);
+        box-shadow: 0 28px 70px -24px rgba(10, 28, 51, .7), 0 0 0 1px rgba(255,255,255,.06);
+        transform-origin: 50% 100%;
         opacity: 0;
-        transition: transform .32s cubic-bezier(.22, 1, .36, 1), opacity .2s ease;
     }
-    .ingaz-modal.is-open .ingaz-sheet { transform: none; opacity: 1; }
-    .ingaz-modal.is-closing { opacity: 0; pointer-events: none; }
-    .ingaz-modal.is-closing .ingaz-sheet { transform: translate3d(0, 10px, 0) scale(.985); opacity: 0; }
+    .ingaz-sheet::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 12%;
+        left: 12%;
+        height: 3px;
+        border-radius: 0 0 8px 8px;
+        background: linear-gradient(90deg, transparent, #d9b768, transparent);
+        transform: scaleX(.2);
+        opacity: 0;
+    }
+    .ingaz-modal.is-open .ingaz-sheet::before { animation: goldSweep .55s .08s cubic-bezier(.22, 1, .36, 1) forwards; }
+    .ingaz-modal.is-add.is-open .ingaz-sheet { animation: sheetAdd .48s cubic-bezier(.22, 1, .36, 1) both; }
+    .ingaz-modal.is-edit.is-open .ingaz-sheet { animation: sheetEdit .46s cubic-bezier(.22, 1, .36, 1) both; transform-origin: 100% 40%; }
+    .ingaz-modal.is-closing .ingaz-sheet { animation: sheetOut .2s ease forwards; }
+    .ingaz-sheet-mark {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        flex: none;
+        border-radius: 12px;
+        border: 1px solid rgba(217, 183, 104, .55);
+        background: rgba(255,255,255,.08);
+        color: #d9b768;
+        font-size: 26px;
+        font-weight: 700;
+        line-height: 1;
+    }
+    .ingaz-modal.is-edit .ingaz-sheet-mark { font-size: 18px; }
+    .ingaz-sheet-x {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        min-height: 40px;
+        border-radius: 999px;
+        color: #fff;
+        font-size: 26px;
+        line-height: 1;
+        background: rgba(255,255,255,.08);
+    }
+    .ingaz-sheet-x:hover { background: rgba(255,255,255,.18); }
+    .ingaz-modal.is-open #transactionForm > * {
+        animation: fieldIn .38s ease both;
+    }
+    .ingaz-modal.is-open #transactionForm > *:nth-child(1) { animation-delay: .08s; }
+    .ingaz-modal.is-open #transactionForm > *:nth-child(2) { animation-delay: .08s; }
+    .ingaz-modal.is-open #transactionForm > *:nth-child(3) { animation-delay: .08s; }
+    .ingaz-modal.is-open #transactionForm > *:nth-child(4) { animation-delay: .12s; }
+    .ingaz-modal.is-open #transactionForm > *:nth-child(5) { animation-delay: .16s; }
+    .ingaz-modal.is-open #transactionForm > *:nth-child(6) { animation-delay: .2s; }
+    .ingaz-modal.is-open #transactionForm > *:nth-child(7) { animation-delay: .24s; }
+    .ingaz-modal.is-open #transactionForm > *:nth-child(8) { animation-delay: .28s; }
+    .ingaz-modal.is-open #transactionForm > *:nth-child(9) { animation-delay: .32s; }
+    .ingaz-modal.is-open #transactionForm > *:nth-child(n+10) { animation-delay: .36s; }
+    @keyframes veilIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes veilOut { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes goldSweep { from { transform: scaleX(.15); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
+    @keyframes sheetAdd {
+        0% { opacity: 0; transform: translate3d(0, 56px, 0) scale(.93); }
+        72% { opacity: 1; transform: translate3d(0, -7px, 0) scale(1.012); }
+        100% { opacity: 1; transform: none; }
+    }
+    @keyframes sheetEdit {
+        0% { opacity: 0; transform: translate3d(-40px, 10px, 0) rotate(-1.2deg) scale(.95); }
+        100% { opacity: 1; transform: none; }
+    }
+    @keyframes sheetOut {
+        to { opacity: 0; transform: translate3d(0, 18px, 0) scale(.97); }
+    }
+    @keyframes fieldIn {
+        from { opacity: 0; transform: translate3d(0, 10px, 0); }
+        to { opacity: 1; transform: none; }
+    }
     @media (prefers-reduced-motion: reduce) {
-        .ingaz-modal, .ingaz-sheet { transition: none; }
+        .ingaz-modal.is-open,
+        .ingaz-modal.is-closing,
+        .ingaz-modal.is-open .ingaz-sheet,
+        .ingaz-modal.is-open .ingaz-sheet::before,
+        .ingaz-modal.is-open #transactionForm > * { animation: none; opacity: 1; transform: none; }
     }
     .transaction-item { content-visibility: auto; contain-intrinsic-size: 0 148px; }
     
@@ -827,19 +909,19 @@ let DATA_URL = routePrefix + '/' + currentNoteId + '/data';
 let transactionsBase = @json(url('/transactions'));
 let modalCloseTimer = null;
 
-function showIngazModal(modal) {
+function showIngazModal(modal, mode) {
     if (!modal) return;
     if (modalCloseTimer) {
         clearTimeout(modalCloseTimer);
         modalCloseTimer = null;
     }
-    modal.classList.remove('hidden', 'is-closing');
+    modal.classList.remove('hidden', 'is-open', 'is-closing', 'is-add', 'is-edit');
+    modal.classList.add(mode === 'edit' ? 'is-edit' : 'is-add');
     modal.style.display = 'flex';
     document.body.style.overflow = 'hidden';
+    void modal.offsetWidth;
     requestAnimationFrame(function () {
-        requestAnimationFrame(function () {
-            modal.classList.add('is-open');
-        });
+        modal.classList.add('is-open');
     });
 }
 
@@ -857,7 +939,7 @@ function hideIngazModal(modal) {
         modal.style.display = 'none';
         document.body.style.overflow = '';
         modalCloseTimer = null;
-    }, 180);
+    }, 220);
 }
 
 function refreshModalSelects() {
@@ -1152,7 +1234,7 @@ function openTransferModal() {
         refreshSearchSelect(transferSelect);
     }
     if (selectedNoteDetails) selectedNoteDetails.classList.add('hidden');
-    showIngazModal(document.getElementById('transferModal'));
+    showIngazModal(document.getElementById('transferModal'), 'add');
 }
 
 function closeTransferModal() {
@@ -1462,7 +1544,11 @@ document.getElementById('transactionForm').addEventListener('submit', function(e
 function openAddModal() {
     isEditMode = false;
     deletedImagesIds = [];
-    document.getElementById('modalTitle').innerHTML = '➕ إضافة بند جديد';
+    document.getElementById('modalTitle').textContent = 'إضافة بند جديد';
+    var addSub = document.getElementById('modalSubtitle');
+    if (addSub) addSub.textContent = 'أدخل تفاصيل العملية المالية';
+    var addMark = document.querySelector('#transactionModal .ingaz-sheet-mark');
+    if (addMark) addMark.textContent = '+';
     document.getElementById('transactionForm').reset();
     document.getElementById('transaction_id').value = '';
     document.getElementById('currentImagesContainer').classList.add('hidden');
@@ -1485,7 +1571,7 @@ function openAddModal() {
         document.getElementById('account_owner').value = '';
     }
 
-    showIngazModal(document.getElementById('transactionModal'));
+    showIngazModal(document.getElementById('transactionModal'), 'add');
     requestAnimationFrame(function () {
         refreshModalSelects();
         const amountField = document.getElementById('amount');
@@ -1522,7 +1608,11 @@ function fillTransactionForm(transaction) {
     if (document.getElementById('account_owner')) {
         document.getElementById('account_owner').value = transaction.account_owner || '';
     }
-    document.getElementById('modalTitle').innerHTML = '✏️ تعديل بند';
+    document.getElementById('modalTitle').textContent = 'تعديل بند';
+    var editSub = document.getElementById('modalSubtitle');
+    if (editSub) editSub.textContent = 'راجع البيانات ثم احفظ التعديل';
+    var editMark = document.querySelector('#transactionModal .ingaz-sheet-mark');
+    if (editMark) editMark.textContent = '✎';
 
     if (isDollarCheckbox) isDollarCheckbox.checked = false;
     if (exchangeRateContainer) exchangeRateContainer.classList.add('hidden');
@@ -1570,7 +1660,7 @@ function openEditModal(id) {
         exchange_rate: dollar.rate,
         images: images
     });
-    showIngazModal(document.getElementById('transactionModal'));
+    showIngazModal(document.getElementById('transactionModal'), 'edit');
     requestAnimationFrame(refreshModalSelects);
 }
 function markImageForDelete(imageId, btnElement) {
@@ -1697,7 +1787,7 @@ function openEditNoteModal() {
         submitBtn.disabled = false;
         submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
     }
-    showIngazModal(document.getElementById('editNoteModal'));
+    showIngazModal(document.getElementById('editNoteModal'), 'edit');
 }
 
 function closeEditNoteModal() {
