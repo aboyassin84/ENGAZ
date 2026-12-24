@@ -11,10 +11,10 @@
     <meta property="og:title" content="منظومة إنجاز المالية">
     <meta property="og:description" content="إدارة العهد والمصروفات">
     <meta property="og:locale" content="ar_AR">
-    <meta property="og:image" content="{{ asset('share.jpg') }}?v=1">
+    <meta property="og:image" content="{{ asset('share.jpg') }}?v=2">
     <meta property="og:image:type" content="image/jpeg">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="315">
     <meta property="og:image:alt" content="شعار منظومة إنجاز المالية">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="manifest" href="{{ asset('manifest.json') }}">
