@@ -219,7 +219,7 @@
             <form method="POST" action="{{ route('login') }}" id="loginForm">
                 @csrf
                 <div>
-                    <label class="lbl" for="login">البريد أو اسم المستخدم</label>
+                    <label class="lbl" for="login">الاسم بالعربي أو الإنجليزي، أو البريد</label>
                     <div class="box">
                         <input id="login" name="login" type="text" dir="auto" value="{{ old('login') }}" required autofocus autocomplete="username" autocapitalize="none" spellcheck="false">
                     </div>

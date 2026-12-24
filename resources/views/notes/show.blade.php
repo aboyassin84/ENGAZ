@@ -133,39 +133,40 @@
     
     {{-- زر إضافة بند جديد --}}
     <button onclick="openAddModal()" 
-            class="w-full bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white py-4 rounded-xl font-bold shadow-lg flex items-center justify-center gap-2 transition duration-300 active:scale-98">
-        <span class="text-2xl">➕</span>
+            class="note-add print-hide">
+        <span aria-hidden="true">+</span>
         <span>بند جديد</span>
     </button>
 
     {{-- بحث داخل هذه الصفحة فقط --}}
-    <div id="pageSearchWrap" class="print-hide mt-4">
-        <div class="relative">
-            <span class="pointer-events-none absolute right-3 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-sm shadow-emerald-300/70">
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                </svg>
-            </span>
+    <div id="pageSearchWrap" class="print-hide">
+        <div class="page-search">
+            <span class="page-search-ic">@include('layouts.icon', ['name' => 'search', 'class' => 'w-5 h-5'])</span>
             <input type="text" id="pageSearchInput"
-                   placeholder="بحث داخل هذه الصفحة فقط — مبلغ، بيان، ملاحظات، مشروع أو مصروف"
-                   autocomplete="off"
-                   class="w-full rounded-2xl border-2 border-emerald-300 bg-emerald-50/80 py-3.5 px-14 text-center text-sm font-medium text-slate-700 shadow-sm outline-none transition-all duration-300 placeholder:text-center placeholder:text-emerald-700/70 placeholder:font-semibold">
-            <button type="button" id="pageSearchClear" class="absolute left-3 top-1/2 hidden h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-emerald-200 text-emerald-800 hover:bg-emerald-300">
-                ×
-            </button>
+                   placeholder="بحث في هذه الصفحة: مبلغ، بيان، ملاحظات، مشروع أو مصروف"
+                   autocomplete="off">
+            <button type="button" id="pageSearchClear" class="page-search-clear hidden" aria-label="مسح البحث">×</button>
         </div>
-        <div id="pageSearchMeta" class="mt-2 hidden text-center text-xs font-medium text-emerald-800"></div>
+        <div id="pageSearchMeta" class="page-search-meta hidden"></div>
     </div>
 
-    {{-- قائمة البنود مع ترقيم --}}
-    <div class="mt-4 space-y-3" id="transactionsList">
+    {{-- قائمة البنود --}}
+    <div class="tx-list" id="transactionsList">
+        <div class="tx-head" aria-hidden="true">
+            <span>#</span>
+            <span>البيان</span>
+            <span>المبلغ</span>
+            <span></span>
+        </div>
         @php $counter = 1; @endphp
         @foreach($transactions as $t)
         @php
             $isUncategorized = (is_null($t->project_id) || $t->project_id == '') && is_null($t->expense_type_id);
+            $createdAt = \Carbon\Carbon::parse($t->created_at);
+            $showButtons = $createdAt->diffInHours(\Carbon\Carbon::now()) <= 14448;
         @endphp
-        <div class="bg-white rounded-xl shadow-md p-4 transaction-item hover:shadow-xl transition-all duration-300 {{ $isUncategorized ? 'border-r-4 border-r-red-500 bg-red-50' : 'border-r-4 border-r-indigo-500' }}" 
-             data-id="{{ $t->id }}" 
+        <article class="transaction-item {{ $isUncategorized ? 'is-open' : '' }}"
+             data-id="{{ $t->id }}"
              data-expense-type="{{ $t->expense_type_id }}"
              data-item-number="{{ $counter }}"
              data-amount="{{ $t->amount }}"
@@ -175,95 +176,41 @@
              data-project="{{ $t->project->name ?? '' }}"
              data-expense="{{ $t->expenseType->name ?? '' }}"
              data-date="{{ $t->date->format('Y-m-d') }}">
-            <div class="flex flex-row items-start gap-3">
-                <div class="flex-shrink-0 w-10 h-10 rounded-full {{ $isUncategorized ? 'bg-gradient-to-br from-red-500 to-red-700' : 'bg-gradient-to-br from-indigo-500 to-purple-600' }} flex items-center justify-center shadow-md">
-                    <span class="text-white font-bold text-sm">{{ $counter }}</span>
-                </div>
-                
-                <div class="flex-1">
-                    <div class="flex flex-col sm:flex-row justify-between items-start gap-2">
-                        <div class="flex-1">
-                            <div class="font-bold text-xl {{ $isUncategorized ? 'text-red-600' : 'text-indigo-600' }} break-all">{{ number_format($t->amount, 2) }}</div>
-                            @if($t->account_owner)
-                                <span class="inline-flex items-center gap-1 bg-green-50 text-green-700 px-2 py-1 rounded-full text-lg break-all font-sans">
-                                    👤 <span class="break-all">{{ $t->account_owner }}</span>
-                                </span>
-                            @endif
-                            <div class="text-gray-800 font-medium mt-1 break-words">{{ $t->description }}</div>
-                            
-                            @if($isUncategorized)
-                            <div class="mt-2 mb-1">
-                                <span class="inline-flex items-center gap-1 bg-red-100 text-red-700 px-2 py-1 rounded-full text-xs">
-                                    ⚠️ غير مصنف - يرجى تحديد مشروع أو نوع مصروف
-                                </span>
-                            </div>
-                            @endif
-                            
-                            <div class="text-xs text-gray-500 mt-2 flex flex-wrap gap-2">
-                                @if($t->project)
-                                <span class="inline-flex items-center gap-1 bg-blue-50 px-2 py-1 rounded-full">📁 <span class="break-all">{{ $t->project->name }}</span></span>
-                                @else
-                                <span class="bg-gray-100 px-2 py-1 rounded-full {{ $isUncategorized ? 'text-red-600 border border-red-300' : '' }}">📁 بدون مشروع</span>
-                                @endif
-                                <span class="bg-gray-100 px-2 py-1 rounded-full">📅 {{ $t->date->format('Y-m-d') }}</span>
-                                @if($t->expenseType)
-                                <span class="bg-purple-100 text-purple-700 px-2 py-1 rounded-full text-xs break-all" style="border: 1px solid {{ $t->expenseType->color }}40;">
-                                    <span style="color: {{ $t->expenseType->color }}">{{ $t->expenseType->icon }}</span>
-                                    {{ $t->expenseType->name }}
-                                </span>
-                                @else
-                                <span class="bg-gray-100 px-2 py-1 rounded-full {{ $isUncategorized ? 'text-red-600 border border-red-300' : '' }}">🏷️ بدون نوع</span>
-                                @endif
-                            </div>
-                            @if($t->notes)
-                            <div class="text-xs text-gray-500 mt-2 bg-gray-50 p-2 rounded-lg break-words border-l-2 {{ $isUncategorized ? 'border-l-red-300' : 'border-l-indigo-200' }}">📌 {{ $t->notes }}</div>
-                            @endif
-                            
-                            @if($t->images->count() > 0)
-                            <div class="flex gap-2 mt-3">
-                                <div class="flex -space-x-2">
-                                    @foreach($t->images->take(3) as $img)
-                                    <div class="w-10 h-10 rounded-full bg-gray-200 border-2 border-white overflow-hidden shadow-sm">
-                                        <img src="{{ $img->image_url }}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/400?text=خطأ'">
-                                    </div>
-                                    @endforeach
-                                </div>
-                                @if($t->images->count() > 3)
-                                <span class="text-xs text-gray-500 self-center">+{{ $t->images->count() - 3 }}</span>
-                                @endif
-                            </div>
-                            @endif
-                        </div>
-                        
-                            @php
-                                // حساب فارق التوقيت
-                                $createdAt = \Carbon\Carbon::parse($t->created_at);
-                                $now = \Carbon\Carbon::now();
-                                $hoursDiff = $createdAt->diffInHours($now);
-                                $showButtons = $hoursDiff <= 14448; // يظهر الأزرار خلال 48 ساعة فقط
-                            @endphp
-                        <div class="flex gap-1 self-start">
-                            @if($t->images->count() > 0)
-                            <button onclick="openGallery({{ $t->id }})" 
-                                    class="text-blue-500 p-2 text-xl hover:bg-blue-50 rounded-lg transition min-w-[44px] min-h-[44px] active:bg-blue-100">
-                                📸
-                            </button>
-                            @endif
-                             @if($showButtons)
-                                <button onclick="openEditModal({{ $t->id }})" 
-                                        class="text-amber-600 p-2 text-xl hover:bg-amber-50 rounded-lg transition min-w-[44px] min-h-[44px] active:bg-amber-100">
-                                    ✏️
-                                </button>
-                                <button onclick="deleteTransaction({{ $t->id }})" 
-                                        class="text-red-600 p-2 text-xl hover:bg-red-50 rounded-lg transition min-w-[44px] min-h-[44px] active:bg-red-100">
-                                    🗑️
-                                </button>
-                            @endif
-                        </div>
-                    </div>
-                </div>
+            <span class="tx-no">{{ $counter }}</span>
+            <div class="tx-main">
+                <p class="tx-desc">{{ $t->description }}</p>
+                @if($t->account_owner)
+                    <p class="tx-owner">{{ $t->account_owner }}</p>
+                @endif
+                <p class="tx-meta">
+                    <span>{{ $t->date->format('Y-m-d') }}</span>
+                    @if($t->project)<span>{{ $t->project->name }}</span>@endif
+                    @if($t->expenseType)<span>{{ $t->expenseType->name }}</span>@endif
+                    @if($isUncategorized)<span class="tx-open">غير مصنف</span>@endif
+                </p>
+                @if($t->notes)
+                    <p class="tx-note border-l-2">{{ $t->notes }}</p>
+                @endif
+                @if($t->images->count() > 0)
+                    <button type="button" class="tx-photos" onclick="openGallery({{ $t->id }})">
+                        @foreach($t->images->take(3) as $img)
+                            <img src="{{ $img->image_url }}" alt="" onerror="this.src='https://placehold.co/400?text=خطأ'">
+                        @endforeach
+                        @if($t->images->count() > 3)<span>+{{ $t->images->count() - 3 }}</span>@endif
+                    </button>
+                @endif
             </div>
-        </div>
+            <strong class="tx-amount">{{ number_format($t->amount, 2) }}</strong>
+            <div class="tx-actions print-hide">
+                @if($t->images->count() > 0)
+                    <button type="button" onclick="openGallery({{ $t->id }})" aria-label="عرض الصور">@include('layouts.icon', ['name' => 'image'])</button>
+                @endif
+                @if($showButtons)
+                    <button type="button" onclick="openEditModal({{ $t->id }})" aria-label="تعديل البند">@include('layouts.icon', ['name' => 'edit'])</button>
+                    <button type="button" class="tx-del" onclick="deleteTransaction({{ $t->id }})" aria-label="حذف البند">@include('layouts.icon', ['name' => 'trash'])</button>
+                @endif
+            </div>
+        </article>
         @php $counter++; @endphp
         @endforeach
     </div>
@@ -681,8 +628,7 @@
             min-height: 48px; 
         }
         .transaction-item:active { 
-            transform: scale(0.98); 
-            background-color: #f9fafb; 
+            background-color: #f7f4ec; 
         }
         .overflow-y-auto { 
             -webkit-overflow-scrolling: touch; 
@@ -701,10 +647,7 @@
     }
     
     @media (min-width: 1024px) { 
-        .transaction-item:hover { 
-            transform: translateY(-2px);
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-        }
+        .transaction-item:hover { background: #f8fafc; }
     }
     
     .overflow-y-auto::-webkit-scrollbar { width: 4px; }
@@ -740,13 +683,49 @@
         text-decoration: line-through;
     }
 
-    #pageSearchWrap:focus-within {
-        transform: translateY(-1px);
-    }
-    #pageSearchInput:focus {
-        border-color: #059669;
-        background: #fff;
-        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22), 0 10px 24px rgba(5, 150, 105, 0.18);
+    .note-add { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; border-radius: 12px; background: #0a1c33; color: #fff; font-size: 16px; font-weight: 800; }
+    .note-add span:first-child { color: #d9b768; font-size: 22px; line-height: 1; }
+    .note-add:hover { background: #14365c; }
+    #pageSearchWrap { margin-top: 12px; }
+    .page-search { position: relative; }
+    .page-search-ic { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: #5d6b7e; pointer-events: none; }
+    #pageSearchInput { width: 100%; min-height: 48px; padding: 10px 46px 10px 46px; border: 1px solid #d5dde7; border-radius: 12px; background: #fff; color: #0f1f33; font-size: 15px; }
+    #pageSearchInput::placeholder { color: #7b8796; }
+    #pageSearchInput:focus { outline: 0; border-color: #14365c; box-shadow: 0 0 0 3px rgba(20, 54, 92, .12); }
+    .page-search-clear { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; min-height: 32px; border-radius: 8px; background: #eef2f6; color: #0a1c33; font-size: 18px; line-height: 1; }
+    .page-search-meta { margin-top: 8px; font-size: 13px; font-weight: 600; color: #5d6b7e; }
+
+    .tx-list { margin-top: 12px; background: #fff; border: 1px solid #dfe6ee; border-radius: 16px; overflow: hidden; }
+    .tx-head, .transaction-item { display: grid; grid-template-columns: 36px minmax(0, 1fr) 8.6rem 8.6rem; gap: 6px 12px; align-items: start; }
+    .tx-head { padding: 10px 16px; border-right: 3px solid transparent; background: #f4f7fa; border-bottom: 1px solid #dfe6ee; color: #5d6b7e; font-size: 12px; font-weight: 700; }
+    .tx-head span:nth-child(3), .tx-amount { text-align: left; direction: ltr; font-variant-numeric: tabular-nums; }
+    .transaction-item { padding: 11px 16px; border-bottom: 1px solid #eef2f6; border-right: 3px solid transparent; }
+    .transaction-item:last-child { border-bottom: 0; }
+    .transaction-item.is-open { border-right-color: #b42318; background: #fffafa; }
+    .transaction-item.hidden { display: none !important; }
+    .tx-no { padding-top: 3px; color: #8a97a6; font-size: 13px; font-weight: 700; }
+    .tx-desc { font-size: 15px; font-weight: 700; line-height: 1.5; color: #0f1f33; overflow-wrap: anywhere; }
+    .tx-owner { margin-top: 2px; font-size: 13px; font-weight: 600; color: #1d4a78; }
+    .tx-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; font-size: 12.5px; color: #5d6b7e; }
+    .tx-meta span + span::before { content: "·"; margin-inline-end: 10px; color: #c3ced9; }
+    .tx-open { color: #b42318; font-weight: 700; }
+    .tx-note { margin-top: 6px; padding: 6px 10px; border-right: 2px solid #d9b768; background: #f8fafc; color: #5d6b7e; font-size: 12.5px; line-height: 1.6; }
+    .tx-photos { display: flex; align-items: center; gap: 4px; margin-top: 8px; min-height: 0; }
+    .tx-photos img { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; border: 1px solid #dfe6ee; }
+    .tx-photos span { font-size: 12px; color: #5d6b7e; }
+    .tx-amount { padding-top: 2px; font-size: 15px; font-weight: 800; color: #0a1c33; white-space: nowrap; }
+    .transaction-item.is-open .tx-amount { color: #b42318; }
+    .tx-actions { display: flex; justify-content: flex-start; gap: 0; min-height: 44px; }
+    .tx-actions button { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; border-radius: 10px; color: #5d6b7e; }
+    .tx-actions button:hover { background: #f4f7fa; color: #0a1c33; }
+    .tx-actions .tx-del:hover { background: #fdeeec; color: #b42318; }
+    @media (max-width: 640px) {
+        .tx-head { display: none; }
+        .tx-list { border: 0; background: transparent; border-radius: 0; }
+        .transaction-item { grid-template-columns: 26px minmax(0, 1fr) 7.4rem; margin-bottom: 8px; padding: 12px; border: 1px solid #dfe6ee; border-right-width: 3px; border-radius: 14px; background: #fff; }
+        .transaction-item.is-open { background: #fffafa; }
+        .tx-actions { grid-column: 2 / -1; }
+        .tx-amount { font-size: 14px; }
     }
     
     @media print {
@@ -773,14 +752,15 @@
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
         }
-        button, .print-hide, .text-blue-500, .text-amber-600, .text-red-600 {
+        button, .print-hide, .tx-actions, .tx-head {
             display: none !important;
+        }
+        .tx-head, .transaction-item {
+            grid-template-columns: 28px minmax(0, 1fr) 8.6rem;
         }
         .transaction-item {
             break-inside: avoid;
             page-break-inside: avoid;
-            border: 1px solid #e5e7eb;
-            margin-bottom: 10px;
         }
         .bg-white {
             background: white !important;
@@ -882,13 +862,7 @@ function applyPageSearch() {
     });
 
     if (clearBtn) {
-        if (query) {
-            clearBtn.classList.remove('hidden');
-            clearBtn.classList.add('flex');
-        } else {
-            clearBtn.classList.add('hidden');
-            clearBtn.classList.remove('flex');
-        }
+        clearBtn.classList.toggle('hidden', !query);
     }
 
     if (meta) {
