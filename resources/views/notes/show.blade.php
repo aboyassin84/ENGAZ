@@ -152,12 +152,6 @@
 
     {{-- قائمة البنود --}}
     <div class="tx-list" id="transactionsList">
-        <div class="tx-head" aria-hidden="true">
-            <span>#</span>
-            <span>البيان</span>
-            <span>المبلغ</span>
-            <span></span>
-        </div>
         @php $counter = 1; @endphp
         @foreach($transactions as $t)
         @php
@@ -174,22 +168,35 @@
              data-notes="{{ $t->notes }}"
              data-account-owner="{{ $t->account_owner }}"
              data-project="{{ $t->project->name ?? '' }}"
+             data-project-id="{{ $t->project_id }}"
              data-expense="{{ $t->expenseType->name ?? '' }}"
-             data-date="{{ $t->date->format('Y-m-d') }}">
-            <span class="tx-no">{{ $counter }}</span>
+             data-date="{{ $t->date->format('Y-m-d') }}"
+             data-images="{{ $t->images->map(fn ($img) => ['id' => $img->id, 'url' => $img->image_url])->values()->toJson() }}">
+            <div class="tx-top">
+                <div class="tx-lead">
+                    <span class="tx-no">{{ $counter }}</span>
+                    <strong class="tx-amount">{{ number_format($t->amount, 2) }}</strong>
+                </div>
+                <div class="tx-actions print-hide">
+                    @if($showButtons)
+                        <button type="button" onclick="openEditModal({{ $t->id }})" aria-label="تعديل البند">@include('layouts.icon', ['name' => 'edit'])</button>
+                        <button type="button" class="tx-del" onclick="deleteTransaction({{ $t->id }})" aria-label="حذف البند">@include('layouts.icon', ['name' => 'trash'])</button>
+                    @endif
+                </div>
+            </div>
             <div class="tx-main">
-                <p class="tx-desc">{{ $t->description }}</p>
                 @if($t->account_owner)
                     <p class="tx-owner">{{ $t->account_owner }}</p>
                 @endif
+                <p class="tx-desc">{{ $t->description }}</p>
                 <p class="tx-meta">
-                    <span>{{ $t->date->format('Y-m-d') }}</span>
-                    @if($t->project)<span>{{ $t->project->name }}</span>@endif
-                    @if($t->expenseType)<span>{{ $t->expenseType->name }}</span>@endif
-                    @if($isUncategorized)<span class="tx-open">غير مصنف</span>@endif
+                    @if($t->project)<span class="tx-chip tx-chip-project">{{ $t->project->name }}</span>@endif
+                    <span class="tx-chip tx-chip-date">{{ $t->date->format('Y-m-d') }}</span>
+                    @if($t->expenseType)<span class="tx-chip tx-chip-expense">{{ $t->expenseType->name }}</span>@endif
+                    @if($isUncategorized)<span class="tx-chip tx-chip-open">غير مصنف</span>@endif
                 </p>
                 @if($t->notes)
-                    <p class="tx-note border-l-2">{{ $t->notes }}</p>
+                    <p class="tx-note">{{ $t->notes }}</p>
                 @endif
                 @if($t->images->count() > 0)
                     <button type="button" class="tx-photos" onclick="openGallery({{ $t->id }})">
@@ -198,16 +205,6 @@
                         @endforeach
                         @if($t->images->count() > 3)<span>+{{ $t->images->count() - 3 }}</span>@endif
                     </button>
-                @endif
-            </div>
-            <strong class="tx-amount">{{ number_format($t->amount, 2) }}</strong>
-            <div class="tx-actions print-hide">
-                @if($t->images->count() > 0)
-                    <button type="button" onclick="openGallery({{ $t->id }})" aria-label="عرض الصور">@include('layouts.icon', ['name' => 'image'])</button>
-                @endif
-                @if($showButtons)
-                    <button type="button" onclick="openEditModal({{ $t->id }})" aria-label="تعديل البند">@include('layouts.icon', ['name' => 'edit'])</button>
-                    <button type="button" class="tx-del" onclick="deleteTransaction({{ $t->id }})" aria-label="حذف البند">@include('layouts.icon', ['name' => 'trash'])</button>
                 @endif
             </div>
         </article>
@@ -231,8 +228,8 @@
 </div>
 
 {{-- مودال إضافة / تعديل بند --}}
-<div id="transactionModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 hidden transition-all duration-300 p-2 sm:p-4">
-    <div class="bg-white rounded-3xl shadow-2xl overflow-hidden w-full max-w-lg mx-auto max-h-[90vh] flex flex-col animate-fadeIn">
+<div id="transactionModal" class="ingaz-modal hidden">
+    <div class="ingaz-sheet bg-white rounded-3xl shadow-2xl overflow-hidden w-full max-w-lg mx-auto max-h-[90vh] flex flex-col">
         
         <div class="bg-gradient-to-r from-indigo-600 to-purple-600 px-4 sm:px-6 py-4 shrink-0">
             <div class="flex justify-between items-center">
@@ -429,8 +426,8 @@
 </div>
 
 {{-- مودال ترحيل الرصيد --}}
-<div id="transferModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[250] hidden transition-all duration-300 p-4">
-    <div class="bg-white rounded-2xl shadow-2xl overflow-hidden w-full max-w-md mx-auto animate-fadeIn">
+<div id="transferModal" class="ingaz-modal hidden" style="z-index:250">
+    <div class="ingaz-sheet bg-white rounded-2xl shadow-2xl overflow-hidden w-full max-w-md mx-auto">
         
         <div class="bg-gradient-to-r from-yellow-500 to-orange-500 p-5 text-white">
             <div class="flex justify-between items-center">
@@ -539,8 +536,8 @@
 </div>
 
 {{-- NEW: مودال تعديل الصفحة --}}
-<div id="editNoteModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[300] hidden transition-all duration-300 p-4">
-    <div class="bg-white rounded-2xl shadow-2xl overflow-hidden w-full max-w-md mx-auto animate-fadeIn">
+<div id="editNoteModal" class="ingaz-modal hidden" style="z-index:300">
+    <div class="ingaz-sheet bg-white rounded-2xl shadow-2xl overflow-hidden w-full max-w-md mx-auto">
         
         <div class="bg-gradient-to-r from-amber-500 to-amber-600 p-5 text-white">
             <div class="flex justify-between items-center">
@@ -621,6 +618,38 @@
         to { opacity: 1; transform: scale(1); }
     }
     .animate-fadeIn { animation: fadeIn 0.2s ease-out; }
+
+    .ingaz-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        background: rgba(10, 28, 51, .46);
+        opacity: 0;
+        pointer-events: none;
+        visibility: hidden;
+        transition: opacity .2s ease, visibility .2s ease;
+    }
+    .ingaz-modal.hidden { display: none !important; }
+    .ingaz-modal.is-open,
+    .ingaz-modal.is-closing { display: flex !important; visibility: visible; }
+    .ingaz-modal.is-open { opacity: 1; pointer-events: auto; }
+    .ingaz-sheet {
+        width: 100%;
+        transform: translate3d(0, 16px, 0) scale(.975);
+        opacity: 0;
+        transition: transform .32s cubic-bezier(.22, 1, .36, 1), opacity .2s ease;
+    }
+    .ingaz-modal.is-open .ingaz-sheet { transform: none; opacity: 1; }
+    .ingaz-modal.is-closing { opacity: 0; pointer-events: none; }
+    .ingaz-modal.is-closing .ingaz-sheet { transform: translate3d(0, 10px, 0) scale(.985); opacity: 0; }
+    @media (prefers-reduced-motion: reduce) {
+        .ingaz-modal, .ingaz-sheet { transition: none; }
+    }
+    .transaction-item { content-visibility: auto; contain-intrinsic-size: 0 148px; }
     
     @media (max-width: 768px) {
         button, [onclick], .cursor-pointer { 
@@ -695,38 +724,31 @@
     .page-search-clear { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; min-height: 32px; border-radius: 8px; background: #eef2f6; color: #0a1c33; font-size: 18px; line-height: 1; }
     .page-search-meta { margin-top: 8px; font-size: 13px; font-weight: 600; color: #5d6b7e; }
 
-    .tx-list { margin-top: 12px; background: #fff; border: 1px solid #dfe6ee; border-radius: 16px; overflow: hidden; }
-    .tx-head, .transaction-item { display: grid; grid-template-columns: 36px minmax(0, 1fr) 8.6rem 8.6rem; gap: 6px 12px; align-items: start; }
-    .tx-head { padding: 10px 16px; border-right: 3px solid transparent; background: #f4f7fa; border-bottom: 1px solid #dfe6ee; color: #5d6b7e; font-size: 12px; font-weight: 700; }
-    .tx-head span:nth-child(3), .tx-amount { text-align: left; direction: ltr; font-variant-numeric: tabular-nums; }
-    .transaction-item { padding: 11px 16px; border-bottom: 1px solid #eef2f6; border-right: 3px solid transparent; }
-    .transaction-item:last-child { border-bottom: 0; }
-    .transaction-item.is-open { border-right-color: #b42318; background: #fffafa; }
+    .tx-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .transaction-item { display: block; padding: 14px 16px; background: #fff; border: 1px solid #dfe6ee; border-radius: 16px; }
+    .transaction-item.is-open { border-color: #f0c9c6; background: #fffafa; }
     .transaction-item.hidden { display: none !important; }
-    .tx-no { padding-top: 3px; color: #8a97a6; font-size: 13px; font-weight: 700; }
-    .tx-desc { font-size: 15px; font-weight: 700; line-height: 1.5; color: #0f1f33; overflow-wrap: anywhere; }
-    .tx-owner { margin-top: 2px; font-size: 13px; font-weight: 600; color: #1d4a78; }
-    .tx-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; font-size: 12.5px; color: #5d6b7e; }
-    .tx-meta span + span::before { content: "·"; margin-inline-end: 10px; color: #c3ced9; }
-    .tx-open { color: #b42318; font-weight: 700; }
-    .tx-note { margin-top: 6px; padding: 6px 10px; border-right: 2px solid #d9b768; background: #f8fafc; color: #5d6b7e; font-size: 12.5px; line-height: 1.6; }
-    .tx-photos { display: flex; align-items: center; gap: 4px; margin-top: 8px; min-height: 0; }
-    .tx-photos img { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; border: 1px solid #dfe6ee; }
-    .tx-photos span { font-size: 12px; color: #5d6b7e; }
-    .tx-amount { padding-top: 2px; font-size: 15px; font-weight: 800; color: #0a1c33; white-space: nowrap; }
+    .tx-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .tx-lead { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .tx-no { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 999px; background: #0a1c33; color: #fff; font-size: 12px; font-weight: 800; }
+    .tx-amount { font-size: 20px; font-weight: 800; color: #0a1c33; white-space: nowrap; font-variant-numeric: tabular-nums; direction: ltr; }
     .transaction-item.is-open .tx-amount { color: #b42318; }
-    .tx-actions { display: flex; justify-content: flex-start; gap: 0; min-height: 44px; }
-    .tx-actions button { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; border-radius: 10px; color: #5d6b7e; }
+    .tx-main { margin-top: 8px; text-align: right; }
+    .tx-owner { display: inline-flex; align-items: center; max-width: 100%; margin-bottom: 6px; padding: 4px 10px; border-radius: 999px; background: #eaf7f0; color: #1d9a68; font-size: 13px; font-weight: 700; }
+    .tx-desc { font-size: 15px; font-weight: 700; line-height: 1.55; color: #0f1f33; overflow-wrap: anywhere; }
+    .tx-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .tx-chip { display: inline-flex; align-items: center; max-width: 100%; padding: 4px 10px; border-radius: 999px; background: #f4f7fa; color: #5d6b7e; font-size: 12px; font-weight: 600; }
+    .tx-chip-project { background: #eef3f8; }
+    .tx-chip-expense { background: #eaf7f0; color: #187a54; }
+    .tx-chip-open { background: #fdeeec; color: #b42318; }
+    .tx-note { margin-top: 8px; padding: 7px 10px; border-right: 3px solid #d9b768; border-radius: 8px; background: #f8fafc; color: #5d6b7e; font-size: 12.5px; line-height: 1.6; text-align: right; }
+    .tx-photos { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 8px; min-height: 0; }
+    .tx-photos img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; border: 1px solid #dfe6ee; }
+    .tx-photos span { font-size: 12px; color: #5d6b7e; }
+    .tx-actions { display: flex; gap: 2px; }
+    .tx-actions button { display: grid; place-items: center; width: 40px; height: 40px; min-height: 40px; border-radius: 10px; color: #8a97a6; }
     .tx-actions button:hover { background: #f4f7fa; color: #0a1c33; }
     .tx-actions .tx-del:hover { background: #fdeeec; color: #b42318; }
-    @media (max-width: 640px) {
-        .tx-head { display: none; }
-        .tx-list { border: 0; background: transparent; border-radius: 0; }
-        .transaction-item { grid-template-columns: 26px minmax(0, 1fr) 7.4rem; margin-bottom: 8px; padding: 12px; border: 1px solid #dfe6ee; border-right-width: 3px; border-radius: 14px; background: #fff; }
-        .transaction-item.is-open { background: #fffafa; }
-        .tx-actions { grid-column: 2 / -1; }
-        .tx-amount { font-size: 14px; }
-    }
     
     @media print {
         body {
@@ -752,15 +774,13 @@
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
         }
-        button, .print-hide, .tx-actions, .tx-head {
+        button, .print-hide, .tx-actions {
             display: none !important;
-        }
-        .tx-head, .transaction-item {
-            grid-template-columns: 28px minmax(0, 1fr) 8.6rem;
         }
         .transaction-item {
             break-inside: avoid;
             page-break-inside: avoid;
+            box-shadow: none !important;
         }
         .bg-white {
             background: white !important;
@@ -805,6 +825,82 @@ let baseUrl = window.location.origin;
 let STORE_URL = routePrefix + '/' + currentNoteId + '/transactions';
 let DATA_URL = routePrefix + '/' + currentNoteId + '/data';
 let transactionsBase = @json(url('/transactions'));
+let modalCloseTimer = null;
+
+function showIngazModal(modal) {
+    if (!modal) return;
+    if (modalCloseTimer) {
+        clearTimeout(modalCloseTimer);
+        modalCloseTimer = null;
+    }
+    modal.classList.remove('hidden', 'is-closing');
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+            modal.classList.add('is-open');
+        });
+    });
+}
+
+function hideIngazModal(modal) {
+    if (!modal || modal.classList.contains('hidden')) {
+        document.body.style.overflow = '';
+        return;
+    }
+    modal.classList.remove('is-open');
+    modal.classList.add('is-closing');
+    if (modalCloseTimer) clearTimeout(modalCloseTimer);
+    modalCloseTimer = setTimeout(function () {
+        modal.classList.add('hidden');
+        modal.classList.remove('is-closing');
+        modal.style.display = 'none';
+        document.body.style.overflow = '';
+        modalCloseTimer = null;
+    }, 180);
+}
+
+function refreshModalSelects() {
+    refreshSearchSelect(document.getElementById('project_id'));
+    refreshSearchSelect(expenseTypeSelect);
+}
+
+function parseDollarDescription(description) {
+    var text = String(description || '');
+    var match = text.match(/\(القيمة بالدولار: ([\d,]+\.?\d*) بسعر صرف ([\d,]+\.?\d*)\)/);
+    if (!match) {
+        return { isDollar: false, description: text, dollarAmount: '', rate: '' };
+    }
+    return {
+        isDollar: true,
+        description: text.replace(/\s*\(القيمة بالدولار:.*\)$/, '').trim(),
+        dollarAmount: String(match[1]).replace(/,/g, ''),
+        rate: String(match[2]).replace(/,/g, '')
+    };
+}
+
+function renderCurrentImages(images) {
+    const currentImagesContainer = document.getElementById('currentImagesContainer');
+    const currentImagesList = document.getElementById('currentImagesList');
+    if (!currentImagesContainer || !currentImagesList) return;
+    const list = Array.isArray(images) ? images : [];
+    if (!list.length) {
+        currentImagesContainer.classList.add('hidden');
+        currentImagesList.innerHTML = '';
+        return;
+    }
+    currentImagesContainer.classList.remove('hidden');
+    currentImagesList.innerHTML = '';
+    list.forEach(function (img) {
+        const imgDiv = document.createElement('div');
+        imgDiv.className = 'relative w-20 h-20 rounded-lg overflow-hidden border-2 border-gray-300 group';
+        imgDiv.setAttribute('data-image-id', img.id);
+        imgDiv.innerHTML =
+            '<img src="' + escapeHtml(img.url) + '" class="w-full h-full object-cover" onerror="this.src=\'https://placehold.co/100?text=خطأ\'">' +
+            '<button type="button" onclick="markImageForDelete(' + img.id + ', this)" class="absolute top-0 right-0 bg-red-500 text-white rounded-bl-lg p-1 text-xs opacity-0 group-hover:opacity-100 transition">✕</button>';
+        currentImagesList.appendChild(imgDiv);
+    });
+}
 
 function pageNumberAppearsWhole(text, numberText) {
     if (!text || !numberText) return false;
@@ -1051,22 +1147,16 @@ if (transferSelect) {
 }
 
 function openTransferModal() {
-    const modal = document.getElementById('transferModal');
-    modal.classList.remove('hidden');
-    modal.style.display = 'flex';
-    document.body.style.overflow = 'hidden';
     if (transferSelect) {
         transferSelect.value = '';
         refreshSearchSelect(transferSelect);
     }
     if (selectedNoteDetails) selectedNoteDetails.classList.add('hidden');
+    showIngazModal(document.getElementById('transferModal'));
 }
 
 function closeTransferModal() {
-    const modal = document.getElementById('transferModal');
-    modal.classList.add('hidden');
-    modal.style.display = 'none';
-    document.body.style.overflow = '';
+    hideIngazModal(document.getElementById('transferModal'));
 }
 
 function confirmTransfer() {
@@ -1390,132 +1480,98 @@ function openAddModal() {
     if (projectContainerDiv) projectContainerDiv.classList.remove('hidden');
     if (expenseTypeContainerDiv) expenseTypeContainerDiv.classList.add('hidden');
     
-    if (expenseTypeSelect) {
-        expenseTypeSelect.value = '';
-        refreshSearchSelect(expenseTypeSelect);
-    }
-    refreshSearchSelect(document.getElementById('project_id'));
-    
+    if (expenseTypeSelect) expenseTypeSelect.value = '';
     if (document.getElementById('account_owner')) {
         document.getElementById('account_owner').value = '';
     }
-    
-    document.getElementById('transactionModal').classList.remove('hidden');
-    document.getElementById('transactionModal').style.display = 'flex';
-    document.body.style.overflow = 'hidden';
-    
-    // ✅ التركيز التلقائي على حقل المبلغ
-    setTimeout(() => {
+
+    showIngazModal(document.getElementById('transactionModal'));
+    requestAnimationFrame(function () {
+        refreshModalSelects();
         const amountField = document.getElementById('amount');
         if (amountField) {
             amountField.focus();
             amountField.select();
         }
-    }, 150);
+    });
+}
+
+function applyPersonalState(expenseTypeId) {
+    const projectContainerDiv = document.getElementById('projectContainer');
+    const expenseTypeContainerDiv = document.getElementById('expenseTypeContainer');
+    if (expenseTypeId) {
+        if (isPersonalCheckbox) isPersonalCheckbox.checked = true;
+        if (expenseTypeContainerDiv) expenseTypeContainerDiv.classList.remove('hidden');
+        if (projectContainerDiv) projectContainerDiv.classList.add('hidden');
+        if (expenseTypeSelect) expenseTypeSelect.value = expenseTypeId;
+    } else {
+        if (isPersonalCheckbox) isPersonalCheckbox.checked = false;
+        if (expenseTypeContainerDiv) expenseTypeContainerDiv.classList.add('hidden');
+        if (projectContainerDiv) projectContainerDiv.classList.remove('hidden');
+        if (expenseTypeSelect) expenseTypeSelect.value = '';
+    }
+}
+
+function fillTransactionForm(transaction) {
+    document.getElementById('transaction_id').value = transaction.id;
+    document.getElementById('amount').value = String(transaction.amount || '').replace(/,/g, '');
+    document.getElementById('description').value = transaction.description || '';
+    document.getElementById('project_id').value = transaction.project_id || '';
+    document.getElementById('date').value = transaction.date || '';
+    document.getElementById('notes').value = transaction.notes || '';
+    if (document.getElementById('account_owner')) {
+        document.getElementById('account_owner').value = transaction.account_owner || '';
+    }
+    document.getElementById('modalTitle').innerHTML = '✏️ تعديل بند';
+
+    if (isDollarCheckbox) isDollarCheckbox.checked = false;
+    if (exchangeRateContainer) exchangeRateContainer.classList.add('hidden');
+    if (amountLabel) amountLabel.innerHTML = '💰 المبلغ <span class="text-red-500">*</span>';
+    if (amountInput) amountInput.placeholder = '0.00';
+
+    if (transaction.is_dollar && transaction.dollar_amount) {
+        if (isDollarCheckbox) isDollarCheckbox.checked = true;
+        if (exchangeRateContainer) exchangeRateContainer.classList.remove('hidden');
+        if (amountLabel) amountLabel.innerHTML = '💵 المبلغ بالدولار <span class="text-red-500">*</span>';
+        document.getElementById('amount').value = transaction.dollar_amount;
+        const exchangeRateInput = document.getElementById('exchangeRate');
+        if (exchangeRateInput && transaction.exchange_rate) {
+            exchangeRateInput.value = transaction.exchange_rate;
+        }
+    }
+
+    applyPersonalState(transaction.expense_type_id);
+    renderCurrentImages(transaction.images);
 }
 
 function openEditModal(id) {
     isEditMode = true;
     deletedImagesIds = [];
-    
-    // ✅ استخدم DATA_URL (المعرفة في الأعلى)
-    fetch(DATA_URL)
-        .then(response => response.json())
-        .then(data => {
-            let transaction = data.transactions.find(t => t.id == id);
-            if (transaction) {
-                document.getElementById('transaction_id').value = transaction.id;
-                
-                let amountValue = transaction.amount.replace(/,/g, '');
-                document.getElementById('amount').value = amountValue;
-                
-                document.getElementById('description').value = transaction.description;
-                document.getElementById('project_id').value = transaction.project_id || '';
-                refreshSearchSelect(document.getElementById('project_id'));
-                document.getElementById('date').value = transaction.date;
-                
-                document.getElementById('notes').value = transaction.notes || '';
-                
-                if (document.getElementById('account_owner')) {
-                    document.getElementById('account_owner').value = transaction.account_owner || '';
-                }
-                
-                document.getElementById('modalTitle').innerHTML = '✏️ تعديل بند';
-                
-                // معالجة الدولار
-                if (isDollarCheckbox) isDollarCheckbox.checked = false;
-                if (exchangeRateContainer) exchangeRateContainer.classList.add('hidden');
-                if (amountLabel) amountLabel.innerHTML = '💰 المبلغ <span class="text-red-500">*</span>';
-                amountInput.placeholder = '0.00';
-                
-                if (transaction.is_dollar === true && transaction.dollar_amount) {
-                    if (isDollarCheckbox) isDollarCheckbox.checked = true;
-                    if (exchangeRateContainer) exchangeRateContainer.classList.remove('hidden');
-                    if (amountLabel) amountLabel.innerHTML = '💵 المبلغ بالدولار <span class="text-red-500">*</span>';
-                    
-                    document.getElementById('amount').value = transaction.dollar_amount;
-                    
-                    const exchangeRateInput = document.getElementById('exchangeRate');
-                    if (exchangeRateInput && transaction.exchange_rate) {
-                        exchangeRateInput.value = transaction.exchange_rate;
-                    }
-                }
-                
-                // معالجة النوع (مشروع / شخصي)
-                const projectContainerDiv = document.getElementById('projectContainer');
-                const expenseTypeContainerDiv = document.getElementById('expenseTypeContainer');
-                const currentImagesContainer = document.getElementById('currentImagesContainer');
-                const currentImagesList = document.getElementById('currentImagesList');
-                
-                if (transaction.expense_type_id) {
-                    if (isPersonalCheckbox) isPersonalCheckbox.checked = true;
-                    if (expenseTypeContainerDiv) expenseTypeContainerDiv.classList.remove('hidden');
-                    if (projectContainerDiv) projectContainerDiv.classList.add('hidden');
-                    
-                    if (expenseTypeSelect) {
-                        expenseTypeSelect.value = transaction.expense_type_id;
-                        refreshSearchSelect(expenseTypeSelect);
-                    }
-                } else {
-                    if (isPersonalCheckbox) isPersonalCheckbox.checked = false;
-                    if (expenseTypeContainerDiv) expenseTypeContainerDiv.classList.add('hidden');
-                    if (projectContainerDiv) projectContainerDiv.classList.remove('hidden');
-                    if (expenseTypeSelect) {
-                        expenseTypeSelect.value = '';
-                        refreshSearchSelect(expenseTypeSelect);
-                    }
-                }
-                
-                // عرض الصور الحالية
-                if (transaction.images && transaction.images.length > 0) {
-                    currentImagesContainer.classList.remove('hidden');
-                    currentImagesList.innerHTML = '';
-                    transaction.images.forEach(img => {
-                        const imgDiv = document.createElement('div');
-                        imgDiv.className = 'relative w-20 h-20 rounded-lg overflow-hidden border-2 border-gray-300 group';
-                        imgDiv.setAttribute('data-image-id', img.id);
-                        imgDiv.innerHTML = `
-                            <img src="${img.url}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/100?text=خطأ'">
-                            <button type="button" onclick="markImageForDelete(${img.id}, this)" 
-                                    class="absolute top-0 right-0 bg-red-500 text-white rounded-bl-lg p-1 text-xs opacity-0 group-hover:opacity-100 transition">
-                                ✕
-                            </button>
-                        `;
-                        currentImagesList.appendChild(imgDiv);
-                    });
-                } else {
-                    currentImagesContainer.classList.add('hidden');
-                }
-                
-                document.getElementById('transactionModal').classList.remove('hidden');
-                document.getElementById('transactionModal').style.display = 'flex';
-                document.body.style.overflow = 'hidden';
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            showMessage('فشل تحميل البيانات', 'error');
-        });
+    const card = document.querySelector('.transaction-item[data-id="' + id + '"]');
+    if (!card) {
+        showMessage('فشل تحميل البيانات', 'error');
+        return;
+    }
+
+    let images = [];
+    try { images = JSON.parse(card.getAttribute('data-images') || '[]'); } catch (e) { images = []; }
+    const dollar = parseDollarDescription(card.dataset.description || '');
+    fillTransactionForm({
+        id: card.dataset.id,
+        amount: card.dataset.amount,
+        description: dollar.description,
+        project_id: card.dataset.projectId || '',
+        date: card.dataset.date,
+        notes: card.dataset.notes,
+        account_owner: card.dataset.accountOwner,
+        expense_type_id: card.dataset.expenseType,
+        is_dollar: dollar.isDollar,
+        dollar_amount: dollar.dollarAmount,
+        exchange_rate: dollar.rate,
+        images: images
+    });
+    showIngazModal(document.getElementById('transactionModal'));
+    requestAnimationFrame(refreshModalSelects);
 }
 function markImageForDelete(imageId, btnElement) {
     const imgDiv = btnElement.closest('.relative');
@@ -1563,10 +1619,7 @@ function deleteTransaction(id) {
     });
 }
 function closeModal() {
-    let modal = document.getElementById('transactionModal');
-    modal.classList.add('hidden');
-    modal.style.display = 'none';
-    document.body.style.overflow = '';
+    hideIngazModal(document.getElementById('transactionModal'));
     selectedImagesPreview.innerHTML = '';
     if (imagesInput) imagesInput.value = '';
     deletedImagesIds = [];
@@ -1594,8 +1647,22 @@ document.addEventListener('keydown', function(e) {
     }
     
     if (e.key === 'Escape') {
-        closeModal();
+        var editNote = document.getElementById('editNoteModal');
+        var transfer = document.getElementById('transferModal');
+        var tx = document.getElementById('transactionModal');
+        if (editNote && editNote.classList.contains('is-open')) closeEditNoteModal();
+        else if (transfer && transfer.classList.contains('is-open')) closeTransferModal();
+        else if (tx && tx.classList.contains('is-open')) closeModal();
     }
+});
+
+document.querySelectorAll('.ingaz-modal').forEach(function (modal) {
+    modal.addEventListener('click', function (e) {
+        if (e.target !== modal) return;
+        if (modal.id === 'editNoteModal') closeEditNoteModal();
+        else if (modal.id === 'transferModal') closeTransferModal();
+        else closeModal();
+    });
 });
 
 document.getElementById('galleryModal')?.addEventListener('click', function(e) {
@@ -1611,50 +1678,30 @@ document.getElementById('galleryModal')?.addEventListener('click', function(e) {
 let editNoteCurrentSpent = 0;
 let editNoteCurrentRemaining = 0;
 
-function openEditNoteModal() {
-    const noteId = currentNoteId;
-    
-    // جلب بيانات الصفحة
-    fetch(routePrefix + '/' + noteId + '/edit-ajax')
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                const note = data.note;
-                document.getElementById('edit_note_title').value = note.title;
-                document.getElementById('edit_note_total').value = note.total_amount;
-                
-                editNoteCurrentSpent = parseFloat(note.spent_amount || 0);
-                editNoteCurrentRemaining = parseFloat(note.remaining_amount || 0);
-                
-                document.getElementById('edit_current_spent').textContent = editNoteCurrentSpent.toFixed(2);
-                document.getElementById('edit_current_remaining').textContent = editNoteCurrentRemaining.toFixed(2);
-                document.getElementById('edit_new_remaining').textContent = editNoteCurrentRemaining.toFixed(2);
-                
-                document.getElementById('edit_note_warning').classList.add('hidden');
-                
-                // ✅ تفعيل زر التحديث (لأن المبلغ الحالي صحيح)
-                const submitBtn = document.getElementById('editNoteSubmitBtn');
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-                }
-                
-                document.getElementById('editNoteModal').classList.remove('hidden');
-                document.getElementById('editNoteModal').style.display = 'flex';
-                document.body.style.overflow = 'hidden';
-            } else {
-                showMessage(data.message, 'error');
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            showMessage('فشل تحميل بيانات الصفحة', 'error');
-        });
+function moneyFromLabel(id) {
+    return parseFloat(String(document.getElementById(id)?.innerText || '0').replace(/,/g, '')) || 0;
 }
+
+function openEditNoteModal() {
+    const titleEl = document.querySelector('#noteContainer h1');
+    document.getElementById('edit_note_title').value = (titleEl ? titleEl.textContent : '').trim();
+    document.getElementById('edit_note_total').value = moneyFromLabel('totalAmount');
+    editNoteCurrentSpent = moneyFromLabel('spentAmount');
+    editNoteCurrentRemaining = moneyFromLabel('remainingAmount');
+    document.getElementById('edit_current_spent').textContent = editNoteCurrentSpent.toFixed(2);
+    document.getElementById('edit_current_remaining').textContent = editNoteCurrentRemaining.toFixed(2);
+    document.getElementById('edit_new_remaining').textContent = editNoteCurrentRemaining.toFixed(2);
+    document.getElementById('edit_note_warning').classList.add('hidden');
+    const submitBtn = document.getElementById('editNoteSubmitBtn');
+    if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+    }
+    showIngazModal(document.getElementById('editNoteModal'));
+}
+
 function closeEditNoteModal() {
-    document.getElementById('editNoteModal').classList.add('hidden');
-    document.getElementById('editNoteModal').style.display = 'none';
-    document.body.style.overflow = '';
+    hideIngazModal(document.getElementById('editNoteModal'));
 }
 
 function submitEditNote(e) {
